@@ -269,3 +269,41 @@ RET_STATE_t Pl_I2cEncoder_Read(u8 devAddr, u8 wordAddr, u8* pData, u16 len) {
 RET_STATE_t Pl_I2cEncoder_Write(u8 devAddr, u8 wordAddr, const u8* pData, u16 len) {
 	return I2C_Sensor_Write(devAddr, wordAddr, pData, len);
 }
+
+void Pl_Mosfet_Init(void) {
+	GPIO_Mosfet_Init();
+	Pl_IsInit.Mosfet = true;
+}
+
+void Pl_Mosfet_DeInit(void) {
+	GPIO_Mosfet_DeInit();
+	Pl_IsInit.Mosfet = false;
+}
+
+void Pl_Mosfet_AllOff(void) {
+	GPIO_Mosfet_AllOff();
+}
+
+void Pl_Mosfet_UH_Set(bool on) {
+	GPIO_Mosfet_UH_Set(on);
+}
+
+void Pl_Mosfet_UL_Set(bool on) {
+	GPIO_Mosfet_UL_Set(on);
+}
+
+void Pl_Mosfet_VH_Set(bool on) {
+	GPIO_Mosfet_VH_Set(on);
+}
+
+void Pl_Mosfet_VL_Set(bool on) {
+	GPIO_Mosfet_VL_Set(on);
+}
+
+void Pl_Mosfet_WH_Set(bool on) {
+	GPIO_Mosfet_WH_Set(on);
+}
+
+void Pl_Mosfet_WL_Set(bool on) {
+	GPIO_Mosfet_WL_Set(on);
+}

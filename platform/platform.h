@@ -39,6 +39,7 @@ typedef struct {
 	bool Usb;
 	bool Adc;
 	bool I2cSensor;
+	bool Mosfet;
 } Pl_IsInit_t;
 
 extern Pl_IsInit_t Pl_IsInit;
@@ -132,6 +133,16 @@ bool Pl_Encoder_DeInit(void);
 void Pl_Encoder_Dir_Set(bool clockwise);
 RET_STATE_t Pl_I2cEncoder_Read(u8 devAddr, u8 wordAddr, u8* pData, u16 len);
 RET_STATE_t Pl_I2cEncoder_Write(u8 devAddr, u8 wordAddr, const u8* pData, u16 len);
+
+void Pl_Mosfet_Init(void);
+void Pl_Mosfet_DeInit(void);
+void Pl_Mosfet_AllOff(void);
+void Pl_Mosfet_UH_Set(bool on);
+void Pl_Mosfet_UL_Set(bool on);
+void Pl_Mosfet_VH_Set(bool on);
+void Pl_Mosfet_VL_Set(bool on);
+void Pl_Mosfet_WH_Set(bool on);
+void Pl_Mosfet_WL_Set(bool on);
 
 #ifdef __cplusplus
 }
