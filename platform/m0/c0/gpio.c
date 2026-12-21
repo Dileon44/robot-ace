@@ -36,6 +36,13 @@
 #define MOSFET_WH_PIN	 LL_GPIO_PIN_10	 //
 #define MOSFET_WL_PORT	 GPIOB			 // TIM1_CH3N (AF4)
 #define MOSFET_WL_PIN	 LL_GPIO_PIN_15	 //
+//
+#define CURR_SENS_U_PORT GPIOA
+#define CURR_SENS_U_PINS (LL_GPIO_PIN_1 | LL_GPIO_PIN_3)
+#define CURR_SENS_V_PORT GPIOA
+#define CURR_SENS_V_PINS (LL_GPIO_PIN_7 | LL_GPIO_PIN_5)
+#define CURR_SENS_W_PORT GPIOB
+#define CURR_SENS_W_PINS (LL_GPIO_PIN_0 | LL_GPIO_PIN_2)
 
 typedef void (*GPIO_Action_FuncPtr_t)(GPIO_TypeDef*, u32);
 
@@ -238,4 +245,21 @@ void GPIO_Mosfet_WH_Set(bool on) {
 void GPIO_Mosfet_WL_Set(bool on) {
 	LL_GPIO_ResetOutputPin(MOSFET_WH_PORT, MOSFET_WH_PIN);
 	GPIO_FuncList[on ? GPIO_SET : GPIO_RST](MOSFET_WL_PORT, MOSFET_WL_PIN);
+}
+
+void GPIO_CurrSens_Init(void) {
+	LL_GPIO_InitTypeDef GPIO_InitStruct;
+	LL_GPIO_StructInit(&GPIO_InitStruct);
+
+	GPIO_InitStruct.Mode = LL_GPIO_MODE_ANALOG;
+	GPIO_InitStruct.Pull = LL_GPIO_PULL_NO;
+
+	GPIO_InitStruct.Pin = CURR_SENS_U_PINS;
+	LL_GPIO_Init(CURR_SENS_U_PORT, &GPIO_InitStruct);
+
+	GPIO_InitStruct.Pin = CURR_SENS_V_PINS;
+	LL_GPIO_Init(CURR_SENS_V_PORT, &GPIO_InitStruct);
+
+	GPIO_InitStruct.Pin = CURR_SENS_W_PINS;
+	LL_GPIO_Init(CURR_SENS_W_PORT, &GPIO_InitStruct);
 }

@@ -25,4 +25,6 @@ void GPIO_Mosfet_VL_Set(bool on);
 void GPIO_Mosfet_WH_Set(bool on);
 void GPIO_Mosfet_WL_Set(bool on);
 
+void GPIO_CurrSens_Init(void);
+
 #endif /* __GPIO_H */
