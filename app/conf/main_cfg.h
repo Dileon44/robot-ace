@@ -15,6 +15,10 @@
 #define HEALTH_CHECK 1
 #endif /* HEALTH_CHECK */
 
+#ifndef CURR_SENS_TEST
+#define CURR_SENS_TEST 1
+#endif /* CURR_SENS_TEST */
+
 /**
  * @brief Enable periodic RTOS stack and tasks stack checkout
  */

@@ -1,5 +1,6 @@
 #include "main.h"
 #include "bsp.h"
+#include "curr_sens_test.hpp"
 #include "delay.h"
 #include "health_check.h"
 #include "log_root.h"
@@ -44,6 +45,7 @@ static u32 Main_OsGetMs(void) {
 }
 
 void FreeRTOS_InitComponents(bool resources, bool tasks) {
+	FreeRTOS_CurrSensTest_InitComponents(resources, tasks);
 #if !DEBUG_ENABLE
 	FreeRTOS_WatchDog_InitComponents(resources, tasks);
 #endif /* DEBUG_ENABLE */

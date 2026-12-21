@@ -26,7 +26,7 @@ constinit const bsp::ModuleEntry Bsp_Modules[] = {
 #if BSP_CFG_USE_ENCODER
 	{
 		.module = &bsp::encoder::As5600Dev,
-		.bus    = &bsp::encoder::As5600BusDev,
+		.bus	= &bsp::encoder::As5600BusDev,
 	},
 #endif /* BSP_CFG_USE_ENCODER */
 };
