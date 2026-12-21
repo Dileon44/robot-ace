@@ -4,6 +4,7 @@
 #include "gpio.h"
 #include "i2c.h"
 #include "int.h"
+#include "opamp.h"
 #include "platform_inc_m0.h"
 #include "platform_int_cfg_m0.h"
 #include "sys.h"
@@ -245,6 +246,49 @@ void Pl_Led_Reset(void) {
 
 void Pl_Led_Toggle(void) {
 	GPIO_Led_Toggle();
+}
+
+bool Pl_CurrSens_Init(Pl_CurrSens_Clbk_t pConvDoneClbk) {
+	if (!Pl_IsInit.Sys) {
+		PANIC();
+		return false;
+	}
+
+	if (Pl_IsInit.Adc) {
+		return true;
+	}
+
+	GPIO_CurrSens_Init();
+
+	if (!OPAMP_CurrSens_Init()) {
+		Pl_IsInit.Adc = false;
+		return false;
+	}
+
+	Pl_IsInit.Adc = ADC_CurrSens_Init(pConvDoneClbk);
+	if (!Pl_IsInit.Adc) {
+		OPAMP_CurrSens_DeInit();
+	}
+
+	return Pl_IsInit.Adc;
+}
+
+bool Pl_CurrSens_DeInit(void) {
+	if (!Pl_IsInit.Adc) {
+		return true;
+	}
+
+	bool rs		  = ADC_CurrSens_DeInit();
+	rs			  = OPAMP_CurrSens_DeInit() && rs;
+	Pl_IsInit.Adc = false;
+
+	return rs;
+}
+
+void Pl_CurrSens_StartConv(void) {
+	if (Pl_IsInit.Adc) {
+		ADC_CurrSens_StartConv();
+	}
 }
 
 bool Pl_Encoder_Init(void) {

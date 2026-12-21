@@ -9,6 +9,7 @@
 #define NVIC_IRQ_PRIO_1					 (NVIC_IRQ_PRIO_0 + 1)
 //
 #define NVIC_IRQ_PRIO_2					 (NVIC_IRQ_PRIO_1 + 1)
+#define NVIC_IRQ_PRIO_ADC_CURR_SENS		 NVIC_IRQ_PRIO_2
 //
 #define NVIC_IRQ_PRIO_3					 (NVIC_IRQ_PRIO_2 + 1)
 //

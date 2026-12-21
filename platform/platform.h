@@ -24,6 +24,13 @@ extern "C" {
 
 typedef enum { GPIO_RST, GPIO_SET, GPIO_REV } GPIO_ACTION_t;
 
+typedef enum {
+	PL_CURR_SENS_PHASE_U = 0,
+	PL_CURR_SENS_PHASE_V,
+	PL_CURR_SENS_PHASE_W,
+	PL_CURR_SENS_PHASE_NUM,
+} PL_CURR_SENS_PHASE_t;
+
 typedef struct {
 	bool Sys;
 	bool Bsp;
@@ -69,6 +76,7 @@ typedef void (*Pl_USART_ClbkTx_t)(void);
 typedef void (*Pl_USART_ClbkRx_t)(void);
 typedef void (*Pl_Sensors_ADCLowFreqClbk_t)(u16* buffPtr, u16 buffLen);
 typedef void (*Pl_ADC_Motor_SensHighFreqClbk_t)(u16* buffPtr, u16 buffLen);
+typedef void (*Pl_CurrSens_Clbk_t)(const u16* pRaw, u16 len);
 typedef void (*Pl_TIM_Motor_SpeedControlClbk_t)(void);
 typedef void (*Pl_Motor_HallToggleTimeCalcClbk_t)(void);
 
@@ -127,6 +135,10 @@ void Pl_Led_Init(void);
 void Pl_Led_Set(void);
 void Pl_Led_Reset(void);
 void Pl_Led_Toggle(void);
+
+bool Pl_CurrSens_Init(Pl_CurrSens_Clbk_t pConvDoneClbk);
+bool Pl_CurrSens_DeInit(void);
+void Pl_CurrSens_StartConv(void);
 
 bool Pl_Encoder_Init(void);
 bool Pl_Encoder_DeInit(void);
