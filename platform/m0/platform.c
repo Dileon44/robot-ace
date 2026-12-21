@@ -86,6 +86,7 @@ bool Pl_Init(Pl_HardFault_Clbk_t pHardFault_Clbk) {
 	Pl_SysClk.HCLK	 = RCC_Clocks.HCLK_Frequency;
 	Pl_SysClk.APB1	 = RCC_Clocks.PCLK1_Frequency;
 	Pl_SysClk.APB2	 = RCC_Clocks.PCLK2_Frequency;
+	Pl_SysClk.ADC	 = LL_RCC_GetADCClockFreq(LL_RCC_ADC12_CLKSOURCE);
 
 	Pl_IsInit.Sys = true;
 	return Pl_IsInit.Sys;

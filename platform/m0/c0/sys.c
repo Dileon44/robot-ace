@@ -122,11 +122,14 @@ void Sys_MainClock_Config(void) {
 	}
 
 	LL_RCC_PLL_ConfigDomain_SYS(LL_RCC_PLLSOURCE_HSE, LL_RCC_PLLM_DIV_2, 85, LL_RCC_PLLR_DIV_2);
+	LL_RCC_PLL_ConfigDomain_ADC(LL_RCC_PLLSOURCE_HSE, LL_RCC_PLLM_DIV_2, 85, LL_RCC_PLLP_DIV_8);
 	LL_RCC_PLL_EnableDomain_SYS();
+	LL_RCC_PLL_EnableDomain_ADC();
 	LL_RCC_PLL_Enable();
 	while (LL_RCC_PLL_IsReady() != 1) {
 	}
 
+	LL_RCC_SetADCClockSource(LL_RCC_ADC12_CLKSOURCE_PLL);
 	LL_RCC_SetSysClkSource(LL_RCC_SYS_CLKSOURCE_PLL);
 	LL_RCC_SetAHBPrescaler(LL_RCC_SYSCLK_DIV_2);
 	/* Wait till System clock is ready */
