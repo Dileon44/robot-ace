@@ -22,6 +22,7 @@ static bool OPAMP_InitSingle(OPAMP_TypeDef* pOpamp) {
 	}
 
 	LL_OPAMP_SetInputsMuxMode(pOpamp, LL_OPAMP_INPUT_MUX_DISABLE);
+	// Must match variant::OpampPgaGain in analog_config.hpp (currently 16).
 	LL_OPAMP_SetPGAGain(pOpamp, LL_OPAMP_PGA_GAIN_16_OR_MINUS_15);
 	LL_OPAMP_SetTrimmingMode(pOpamp, LL_OPAMP_TRIMMING_FACTORY);
 	LL_OPAMP_SetInternalOutput(pOpamp, LL_OPAMP_INTERNAL_OUPUT_ENABLED);

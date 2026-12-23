@@ -10,10 +10,18 @@ namespace boards::b_g431b_esc1 {
 
 namespace {
 
-constexpr float VoltagePerCount =
+// ADC transfer: count -> volts at the ADC input.
+constexpr float AdcVoltsPerCount =
 	variant::AdcReferenceVoltage_V / variant::AdcFullScale;
-constexpr float AmperePerCount =
-	VoltagePerCount / variant::AmplifierGain / variant::ShuntResistance_Ohm;
+
+// Current-sense transfer: amperes -> volts at the ADC input.
+// Vout = I * Rshunt * CurrentSenseVoltageGain.
+constexpr float SenseVoltsPerAmpere =
+	variant::ShuntResistance_Ohm * variant::CurrentSenseVoltageGain;
+
+// Combined ADC current scale:
+// I = (offset - raw) * AdcVoltsPerCount / SenseVoltsPerAmpere.
+constexpr float AmperePerCount = AdcVoltsPerCount / SenseVoltsPerAmpere;
 
 struct Stats {
 	float mean = 0.0f;
