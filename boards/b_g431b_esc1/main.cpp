@@ -17,6 +17,7 @@ extern "C" {
 
 void HardFault_Clbk(u32 pcVal) {
 	DISCARD_UNUSED(pcVal);
+	Board_ForceSafeState();
 }
 
 void ErrorHandler(const char* pFile, int line) {
@@ -24,6 +25,7 @@ void ErrorHandler(const char* pFile, int line) {
 	DISCARD_UNUSED(line);
 
 	Mcu_IrqOff();
+	Board_ForceSafeState();
 	PL_SET_BKPT();
 	while (true) {
 	}

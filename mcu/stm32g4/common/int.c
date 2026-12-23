@@ -6,7 +6,19 @@ void HardFault_SetCallback(Mcu_HardFaultClbk_t pHardFault_Clbk) {
 	ASSIGN_NOT_NULL_VAL_TO_PTR(HardFault_Clbk, pHardFault_Clbk);
 }
 
+static void Fault_Halt(void) {
+	Mcu_IrqOff();
+	while (true) {
+	}
+}
+
+static void Fault_NotifyAndHalt(u32 pcVal) {
+	HardFault_Clbk(pcVal);
+	Fault_Halt();
+}
+
 void NMI_Handler(void) {
+	Fault_NotifyAndHalt(0U);
 }
 
 void HardFault_Handler(void) {
@@ -27,24 +39,19 @@ void HardFault_Handler(void) {
 		"MRSNE %[ptr], PSP  \n"
 		: [ptr] "=r"(stack_ptr));
 
-	HardFault_Clbk(stack_ptr->pc);
-
-	PANIC();
+	Fault_NotifyAndHalt(stack_ptr->pc);
 }
 
 void MemManage_Handler(void) {
-	while (1)
-		;
+	Fault_NotifyAndHalt(0U);
 }
 
 void BusFault_Handler(void) {
-	while (1)
-		;
+	Fault_NotifyAndHalt(0U);
 }
 
 void UsageFault_Handler(void) {
-	while (1)
-		;
+	Fault_NotifyAndHalt(0U);
 }
 
 void DebugMon_Handler(void) {

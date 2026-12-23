@@ -54,6 +54,10 @@ RET_STATE_t BoardEncoder_I2cWrite(u8 devAddr, u8 wordAddr, const u8* pData, u16 
 void BoardGate_Init(void);
 void BoardGate_DeInit(void);
 void BoardGate_AllOff(void);
+
+// Minimal fail-safe action callable from a fault/PANIC context: no logs,
+// no locks, only direct writes that force the power stage off.
+void Board_ForceSafeState(void);
 void BoardGate_UHighSet(bool on);
 void BoardGate_ULowSet(bool on);
 void BoardGate_VHighSet(bool on);

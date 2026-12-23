@@ -11,7 +11,7 @@ RET_STATE_t PowerStage::Init() {
 }
 
 void PowerStage::Disable() {
-	BoardGate_AllOff();
+	Board_ForceSafeState();
 }
 
 }  // namespace boards::b_g431b_esc1

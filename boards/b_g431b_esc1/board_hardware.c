@@ -155,6 +155,10 @@ void BoardGate_AllOff(void) {
 	GPIO_Mosfet_AllOff();
 }
 
+void Board_ForceSafeState(void) {
+	BoardGate_AllOff();
+}
+
 void BoardGate_UHighSet(bool on) {
 	GPIO_Mosfet_UH_Set(on);
 }
