@@ -37,6 +37,13 @@ struct PhaseVoltages {
 	float phaseW_V = 0.0f;
 };
 
+// Normalized high-side switch duty for each half-bridge: 0.0..1.0.
+struct PhaseDuties {
+	float phaseU = 0.0f;
+	float phaseV = 0.0f;
+	float phaseW = 0.0f;
+};
+
 struct BoardCapabilities {
 	bool hasAngleSensor     = false;
 	bool hasPhaseCurrentSense = false;
