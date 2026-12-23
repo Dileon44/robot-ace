@@ -6,29 +6,37 @@ BUILD_ACTION="$1"
 
 set -e
 
-BOLD="\033[1m"
-GREEN="\033[32m"
-RED="\033[31m"
-RESET="\033[0m"
+BOLD=""
+RED=""
+RESET=""
+if [ -t 1 ] && [ -z "${NO_COLOR:-}" ]; then
+    BOLD="\033[1m"
+    RED="\033[31m"
+    RESET="\033[0m"
+fi
 
 log_error() {
-    echo -e "${BOLD}${RED}❌ Error: $1${RESET}"
+    echo -e "${BOLD}${RED}❌ Error: $1${RESET}" >&2
     exit 1
 }
 
+VERBOSE=0
+for arg in "$@"; do
+    case "$arg" in
+        -v|--verbose|verbose=1|verbose=true)
+            VERBOSE=1
+            ;;
+    esac
+done
+
 # Detect OS
 if [ "$OS" = "Windows_NT" ]; then
-    OS_NAME="Windows_NT"
     VENV_SRC="Scripts"
     PYTHON_NAME="python"
 else
-    OS_NAME=$(uname -s)
     VENV_SRC="bin"
     PYTHON_NAME="python3"
 fi
-
-echo "-----------------------------------------------------------------------------------------------"
-echo "Task started (OS: $OS_NAME)"
 
 cd "$ROOT_DIR"
 
@@ -39,37 +47,29 @@ fi
 
 # Set up virtual environment
 VENV_DIR="$ROOT_DIR/.venv"
-if [ ! -d "$VENV_DIR" ]; then
-    echo ".venv not found. Creating virtual environment..."
-    "$PYTHON_NAME" -m venv "$VENV_DIR" || log_error "Failed to create virtual environment"
-    "$VENV_DIR/$VENV_SRC/$PYTHON_NAME" -m pip install --upgrade pip || log_error "Failed to upgrade pip"
-    if [ -f "$ROOT_DIR/scripts/requirements.txt" ]; then
-        "$VENV_DIR/$VENV_SRC/$PYTHON_NAME" -m pip install -r "$ROOT_DIR/scripts/requirements.txt" || log_error "Failed to install dependencies"
-    fi
-else
-    echo "Using existing .venv"
-fi
-
 VENV_PYTHON="$VENV_DIR/$VENV_SRC/$PYTHON_NAME"
-PYTHON_VER=$("$VENV_PYTHON" --version 2>&1)
-echo "Use $PYTHON_VER"
+if [ ! -d "$VENV_DIR" ]; then
+    echo "Creating .venv..."
+    "$PYTHON_NAME" -m venv "$VENV_DIR" || log_error "Failed to create virtual environment"
+    "$VENV_PYTHON" -m pip install --upgrade pip || log_error "Failed to upgrade pip"
+    if [ -f "$ROOT_DIR/scripts/requirements.txt" ]; then
+        "$VENV_PYTHON" -m pip install -r "$ROOT_DIR/scripts/requirements.txt" || log_error "Failed to install dependencies"
+    fi
+elif [ "$VERBOSE" = "1" ]; then
+    echo "Using existing .venv ($( "$VENV_PYTHON" --version 2>&1 ))"
+fi
 
 # Update git submodules (skip for clean — no sources needed)
 if [ "$BUILD_ACTION" != "clean" ]; then
-    echo "Updating submodules..."
-    git submodule sync
-    git submodule update --init --recursive --depth=1 || log_error "Failed to update submodules"
+    if [ "$VERBOSE" = "1" ]; then
+        echo "Updating submodules..."
+        git submodule sync || log_error "Failed to sync submodules"
+        git submodule update --init --recursive --depth=1 || log_error "Failed to update submodules"
+    else
+        git submodule sync --quiet || log_error "Failed to sync submodules"
+        git submodule update --init --recursive --depth=1 --quiet || log_error "Failed to update submodules"
+    fi
 fi
 
-# Run Python build script, passing all arguments
 FW_BUILDER="$SCRIPTS_DIR/fw_builder.py"
-BUILD_START=$SECONDS
-"$VENV_PYTHON" "$FW_BUILDER" $*
-BUILD_RET=$?
-BUILD_ELAPSED=$(( SECONDS - BUILD_START ))
-if [ $BUILD_RET -eq 0 ]; then
-    echo -e "${BOLD}${GREEN}\n✅ Build completed successfully (${BUILD_ELAPSED}s)${RESET}"
-else
-    echo -e "${BOLD}${RED}\n❌ Build failed (${BUILD_ELAPSED}s)${RESET}"
-    exit 1
-fi
+exec "$VENV_PYTHON" "$FW_BUILDER" "$@"
