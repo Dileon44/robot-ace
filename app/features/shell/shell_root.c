@@ -3,7 +3,7 @@
 #if SHELL_INTERFACE
 
 #include "log_root.h"
-#include "platform.h"
+#define PL_SHELL_HISTORY_DATA __attribute__((section(".SHELL_HISTORY_DATA")))
 #include "shell_commands.h"
 #include "shell_users.h"
 #include "wsh_shell.h"

@@ -1,7 +1,7 @@
 #include "health_check.h"
 #include "delay.h"
 #include "log.h"
-#include "platform.h"
+#include "ports/status_port.h"
 
 #if HEALTH_CHECK
 
@@ -23,7 +23,7 @@ static void vTask_HealthCheck_Process(void* pvParameters) {
 	for (;;) {
 		vTaskDelayUntil(&xLastWakeTime, pdMS_TO_TICKS(1000));
 
-		Pl_Led_Toggle();
+		Port_Status_Toggle();
 	}
 }
 

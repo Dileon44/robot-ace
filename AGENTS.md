@@ -23,58 +23,58 @@ through verbatim. It also runs `git submodule update --init --recursive` on each
 **Normal usage — invoke via `builder.sh`:**
 
 ```bash
-# Dev build, -Og (DEBUG_ENABLE=1)  →  app_dev_m0r0c0_og
-bash scripts/builder.sh rebuild preset=m0r0c0 target=app tag=dev bsp=0 opt=0
+# Dev build, -Og (DEBUG_ENABLE=1)  →  app_dev_b_g431b_esc1_r0c0_og
+bash scripts/builder.sh rebuild preset=b_g431b_esc1_r0c0 target=app tag=dev bsp=0 opt=0
 
-# Dev build, -O1                   →  app_dev_m0r0c0_o1
-bash scripts/builder.sh rebuild preset=m0r0c0 target=app tag=dev bsp=0 opt=1
+# Dev build, -O1                   →  app_dev_b_g431b_esc1_r0c0_o1
+bash scripts/builder.sh rebuild preset=b_g431b_esc1_r0c0 target=app tag=dev bsp=0 opt=1
 
-# Production build, -O1            →  app_prd_m0r0c0_o1
-bash scripts/builder.sh rebuild preset=m0r0c0 target=app tag=prd bsp=0 opt=1
+# Production build, -O1            →  app_prd_b_g431b_esc1_r0c0_o1
+bash scripts/builder.sh rebuild preset=b_g431b_esc1_r0c0 target=app tag=prd bsp=0 opt=1
 
 # Bootloader build
-bash scripts/builder.sh rebuild preset=m0r0c0 target=boot tag=dev bsp=0 opt=0
+bash scripts/builder.sh rebuild preset=b_g431b_esc1_r0c0 target=boot tag=dev bsp=0 opt=0
 
 # Clean only
-bash scripts/builder.sh clean preset=m0r0c0
+bash scripts/builder.sh clean preset=b_g431b_esc1_r0c0
 ```
 
 VS Code build tasks pass these same argument strings (defined in `.vscode/settings.json`):
 
 ```json
-"app_dev_m0r0c0_og": "rebuild preset=m0r0c0 target=app tag=dev bsp=0 opt=0"
+"app_dev_b_g431b_esc1_r0c0_og": "rebuild preset=b_g431b_esc1_r0c0 target=app tag=dev bsp=0 opt=0"
 ```
 
 **Direct Python invocation** (requires `.venv` active or `tqdm` installed globally):
 
 ```bash
-python3 scripts/fw_builder.py rebuild preset=m0r0c0 target=app tag=dev bsp=0 opt=0
-python3 scripts/fw_builder.py clean preset=m0r0c0
+python3 scripts/fw_builder.py rebuild preset=b_g431b_esc1_r0c0 target=app tag=dev bsp=0 opt=0
+python3 scripts/fw_builder.py clean preset=b_g431b_esc1_r0c0
 ```
 
 **Direct CMake** (without any wrapper):
 
 ```bash
-cmake --preset m0r0c0 -DFW_TYPE=dev -DFW_OPT=0
-cmake --build build/m0r0c0 --target app
-cmake --build build/m0r0c0 --target boot
+cmake --preset b_g431b_esc1_r0c0 -DFW_TAG=dev -DFW_OPT=0
+cmake --build build/b_g431b_esc1_r0c0 --target app
+cmake --build build/b_g431b_esc1_r0c0 --target boot
 ```
 
 Output artifacts:
 
-- `build/fw_m0.elf` / `build/fw_m0.hex` / `build/fw_m0.bin` — app (flat-named copies)
-- `build/boot_m0.elf` / `build/boot_m0.hex` / `build/boot_m0.bin` — bootloader (flat-named copies)
-- `artifacts/` — versioned copies of all ELF/HEX/BIN files, e.g. `1.0.0.ecu.app.dev.m0r0c0.0.a1b2c3.elf`
+- `build/fw_stm32g431.elf` / `build/fw_stm32g431.hex` / `build/fw_stm32g431.bin` — app (flat-named copies)
+- `build/boot_stm32g431.elf` / `build/boot_stm32g431.hex` / `build/boot_stm32g431.bin` — bootloader (flat-named copies)
+- `artifacts/` — versioned copies of all ELF/HEX/BIN files, e.g. `1.0.0.ecu.app.dev.b_g431b_esc1_r0c0.0.a1b2c3.elf`
 
-The internal CMake build output resides in `build/m0r0c0/app/` (not used directly).
+The internal CMake build output resides in `build/b_g431b_esc1_r0c0/app/` (not used directly).
 
 **There are no unit tests or linter in this project.** Validation is done by building and flashing to hardware.
 
 Flashing via OpenOCD (CMSIS-DAP adapter):
 
 ```bash
-openocd -f platform/cmsis-dap.cfg -f platform/m0/stm32g4x.cfg \
-  -c "program build/fw_m0.elf verify reset exit"
+openocd -f mcu/stm32g4/debug/cmsis-dap.cfg -f mcu/stm32g4/debug/stm32g4x.cfg \
+  -c "program build/fw_stm32g431.elf verify reset exit"
 ```
 
 ---
@@ -84,30 +84,27 @@ openocd -f platform/cmsis-dap.cfg -f platform/m0/stm32g4x.cfg \
 Strict layering — never skip layers:
 
 ```
-app/       (motor control, sensors, UART protocol, debug — FreeRTOS tasks)
-  conf/    (FreeRTOSConfig.h, dbg_cfg.h, lib_cfg.h, main_cfg.h, rtos_tasks_stack_and_prio.h)
-boot/      (bootloader — bare-metal, no RTOS, separate CMake target)
-  conf/    (dbg_cfg.h, lib_cfg.h, main_cfg.h)
-  └─► platform/platform.h  (Pl_* API only)
-        └─► platform/m0/platform.c
-              └─► platform/m0/c0/*.c     (STM32 LL peripheral drivers: adc, dma, gpio, int, sys, tim, usart)
-              └─► platform/m0/core/      (CMSIS, STM32 LL/HAL headers+src, USB Device stack)
-
-shared/    (MCU-agnostic: types, macros, delay, syscalls — INTERFACE lib)
-lib/       (MCU-agnostic: ring_buff, ring_list, rand, shared_mutex — CMake target: libs)
-thirdparty/freertos_kernel/   (FreeRTOS V11.2.0 — linked into app only)
-thirdparty/wsh-shell/         (wsh-shell v2.4 STATIC lib — linked into app only)
+app/                 board-independent application (domain, ports, control, services)
+boot/                bare-metal bootloader; links mcu + shared
+boards/<board>/      concrete PCB: pins, variants, safety init, adapters, composition root
+  variants/<v>/      pinout/revision configuration
+drivers/<chip>/      external chip drivers without board pins
+mcu/<family>/<chip>/ startup, linker, LL/CMSIS, MCU peripheral wrappers
+components/          reusable hardware components not tied to a PCB
+shared/              common types/macros/critical sections
+lib/                 portable data structures and utilities (CMake target: libs)
+thirdparty/          FreeRTOS, wsh-shell, ETL, etc.
 ```
 
-- App code calls only `Pl_*` functions. Never call `LL_*`, `TIM_*`, `ADC_*`, `GPIO_*` directly from app.
-- Platform layer uses STM32 LL (Low-Layer) exclusively — no HAL (HAL subset exists in `core/` only for USB PCD).
-- `shared/` and `lib/` are MCU-agnostic portable code. The CMake target for `lib/` is `libs` (plural).
-- `boot/` links only `platform` and `shared` — no FreeRTOS, no `libs`, no `wsh_shell`.
-- `app/CMakeLists.txt` uses `file(GLOB_RECURSE ...)` over both `*.c` and `*.cpp` — any source
-  added under `app/` is auto-included. `bsp/`, `shared/` and `lib/` are INTERFACE libraries and
-  list their sources explicitly, so a new file there must be added to the local `CMakeLists.txt`.
-- Global struct instances (`Motor_t motor`, `Sensors_t sensors`) are owned by their `.c` files;
-  expose via getter: `Motor_GetMotorPtr()`, `Sensors_GetPtrSensors()`.
+- Application code must not include headers from `mcu/`, `boards/` or `drivers/`; use `app/ports/`.
+- Board packages own the composition of peripherals into hardware nodes and all safety ordering.
+- Drivers take buses/pins from outside and never hard-code board pins.
+- Pinout revisions are variants under `boards/<board>/variants/`, not new board packages.
+- MCU code uses STM32 LL exclusively; HAL subset remains only for USB PCD.
+- `app/CMakeLists.txt` globs `*.c`/`*.cpp` into the `app_core` library; board sources build the
+  concrete `app` executable. `boot/` is a separate executable.
+- Global instances are owned by their `.c` files and exposed through getters.
+- See [doc/software/architecture.md](doc/software/architecture.md) for the full contract.
 
 ---
 
@@ -116,9 +113,10 @@ thirdparty/wsh-shell/         (wsh-shell v2.4 STATIC lib — linked into app onl
 **Functions:**
 
 ```c
-Module_VerbNoun()                // public app API
-Pl_Module_VerbNoun()             // platform HAL functions
-Pl_Stub_VerbNoun()               // no-op stub callbacks
+Module_VerbNoun()                // public C API
+Mcu_VerbNoun()                   // MCU low-level API
+Board<Entity>_VerbNoun()         // board-specific hardware API
+Port_<Entity>_VerbNoun()         // C port implemented by board
 vTask_ModuleVerb()               // FreeRTOS task functions (static)
 FreeRTOS_Module_InitComponents() // FreeRTOS init wrappers
 Module_TaskCreate()              // task creation guards
@@ -139,7 +137,7 @@ camelCase                        // struct instance fields
 ```c
 typedef struct { ... } ControlInfo_t;
 typedef enum  { ... } RET_STATE_t;
-typedef void (*Pl_Common_Clbk_t)(void);  // function pointers
+typedef void (*Mcu_CommonClbk_t)(void);  // function pointers
 ```
 
 Exception: filter/PID use tag + `T` prefix: `struct SFilter` / `typedef volatile struct SFilter TFilter`.
@@ -187,7 +185,7 @@ Double-underscore prefix, uppercase, closing comment required.
 
 1. Own module header: `#include "bldc.h"`
 2. Sibling modules: `#include "../motor.h"`
-3. Platform: `#include "platform.h"`
+3. MCU/board (only inside board and MCU packages): `#include "mcu_platform.h"` or the board hardware header
 4. Shared/lib: `#include "def_types.h"`, `#include "ring_buff.h"`
 5. Third-party LL headers last (rarely needed directly in app)
 
@@ -217,10 +215,10 @@ files only — C sources keep the conventions above unchanged.
 
 | Layer | Language | Reason |
 |---|---|---|
-| `bsp/` | **C++23** | Several drivers behind one interface — the case polymorphism is for |
+| `drivers/`, `boards/` | **C++23** for new code | Drivers and board adapters; existing C hardware code stays C17 |
 | `app/` | **C++23** for new code | Application logic, FOC, tasks. Existing `.c` modules stay until they need reworking anyway |
 | `shared/` | C17, plus C++-only `.hpp` headers | Types and macros are shared with C; `critical_section.hpp` is C++-only |
-| `platform/` | C17 | Register-level LL code. C++ adds nothing here but risk |
+| `mcu/` | C17 | Register-level LL code. C++ adds nothing here but risk |
 | `lib/` | C17 | Working, debugged code. Rewrite only with a functional reason |
 | `boot/` | C17 | Bare-metal loader — fewer dependencies is better |
 | `thirdparty/` | as-is | FreeRTOS and wsh-shell are never modified |
@@ -254,10 +252,12 @@ overloading, default arguments, `static_assert`, `[[nodiscard]]`, `[[maybe_unuse
 
 ### Naming
 
-`namespace` replaces the C module prefix — `bsp::encoder::GetPtr()`, not `EncoderM_GetPtr()`.
+`namespace` replaces the C module prefix. Namespace reflects the layer/module path
+(`drivers::as5600`, `boards::b_g431b_esc1`, `app::domain`), while the entity name
+(`As5600`, `PowerStage`) stays short. See [doc/software/naming.md](doc/software/naming.md).
 
 ```cpp
-namespace bsp::encoder {          // namespaces: lowercase, nested with ::
+namespace drivers::as5600 {       // namespaces: lowercase, match layer/module path
 class IDriver { ... };            // interfaces: I prefix
 class As5600 final : public IDriver {
   public:
@@ -267,7 +267,7 @@ class As5600 final : public IDriver {
     IBus& bus_;                   // data members: trailing underscore
 };
 constinit As5600 As5600Dev{As5600BusDev};   // objects: PascalCase
-}  // namespace bsp::encoder
+}  // namespace drivers::as5600
 ```
 
 - **Types** (class / struct / enum class): `PascalCase`, **no `_t` suffix** — that suffix marks C types.
@@ -279,7 +279,7 @@ constinit As5600 As5600Dev{As5600BusDev};   // objects: PascalCase
 
 ### Classes and polymorphism
 
-Follow the pattern already established in [bsp/bsp_module.hpp](bsp/bsp_module.hpp):
+Follow the module contract in [drivers/common/module.hpp](drivers/common/module.hpp):
 
 - Interfaces are pure-virtual with a **`protected`, non-virtual destructor**. Instances are static
   and never deleted, so a virtual destructor would only add a vtable slot and drag in `operator delete`.
@@ -294,7 +294,7 @@ Follow the pattern already established in [bsp/bsp_module.hpp](bsp/bsp_module.hp
 ### Static initialization — the hard rule
 
 Constructors of global objects run in `__libc_init_array` **before `main()`**, therefore before
-`Pl_Init()` and before the clock is configured. Order across translation units is unspecified.
+`Mcu_Init()` and before the clock is configured. Order across translation units is unspecified.
 
 **Every global object must be `constinit`, with a `constexpr` constructor that touches no hardware.**
 All hardware work goes into an explicit `Init()` called from `main()` in a controlled order — the
@@ -306,14 +306,14 @@ constexpr explicit As5600(IBus& bus) : bus_(bus) {}   // no hardware access
 constinit As5600 As5600Dev{As5600BusDev};             // no .init_array entry
 ```
 
-Check with `arm-none-eabi-objdump -s -j .init_array build/fw_m0.elf` — new entries mean a
+Check with `arm-none-eabi-objdump -s -j .init_array build/fw_stm32g431.elf` — new entries mean a
 constructor slipped into pre-`main()` startup.
 
 ### The C / C++ boundary
 
 - Every C header included from C++ is wrapped in `#ifdef __cplusplus extern "C" { #endif`.
 - A C++ header included from a C-visible header goes **before** the `extern "C"` block so it keeps
-  C++ linkage — see [bsp/bsp.h](bsp/bsp.h).
+  C++ linkage — see [boards/b_g431b_esc1/bsp.hpp](boards/b_g431b_esc1/bsp.hpp).
 - Anything called *from* C must be `extern "C"`: ISRs referenced by `startup.s`, FreeRTOS task
   functions, LL callbacks, `main`. Vector-table names are not mangled — a missed `extern "C"` here
   is a link error at best and a silently unused handler at worst.
@@ -323,7 +323,7 @@ constructor slipped into pre-`main()` startup.
 
 ### Casts
 
-`static_cast` / `reinterpret_cast`, never C-style casts in C++ code (see [bsp/encoder/as5600/as5600.cpp](bsp/encoder/as5600/as5600.cpp)).
+`static_cast` / `reinterpret_cast`, never C-style casts in C++ code (see [drivers/as5600/as5600.cpp](drivers/as5600/as5600.cpp)).
 `-Wold-style-cast` is deliberately **not** enabled — CMSIS and LL headers would drown the build in warnings.
 
 ### RAII
@@ -354,7 +354,7 @@ nothing, with no compiler diagnostic.
 Same `RET_STATE_t` and the same rules as [Error Handling](#error-handling) below. Add `[[nodiscard]]`
 to fallible functions so an ignored error code becomes a warning.
 
-> Known inconsistency: `IModule::Init()` / `IModuleBus::Init()` in `bsp/` return `bool`, losing the
+> Known inconsistency: `IModule::Init()` / `IModuleBus::Init()` in `drivers/common/module.hpp` return `bool`, losing the
 > reason for a failure. New interfaces should return `RET_STATE_t`.
 
 ### Templates

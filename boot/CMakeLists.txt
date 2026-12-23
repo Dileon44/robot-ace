@@ -10,7 +10,7 @@ target_include_directories(boot PRIVATE
 )
 
 target_link_libraries(boot PRIVATE
-	platform
+	mcu_${FW_MCU}
 	shared
 )
 
@@ -19,20 +19,11 @@ target_link_options(boot PRIVATE
 )
 
 add_custom_command(TARGET boot POST_BUILD
-	COMMAND ${CMAKE_COMMAND} -E make_directory
-		${CMAKE_SOURCE_DIR}/artifacts
-	COMMAND ${CMAKE_COMMAND} -E copy
-		$<TARGET_FILE:boot>
-		${CMAKE_SOURCE_DIR}/artifacts/${BOOT_FULL_NAME}.elf
-	COMMAND ${CMAKE_OBJCOPY} -O ihex   $<TARGET_FILE:boot>
-		${CMAKE_SOURCE_DIR}/artifacts/${BOOT_FULL_NAME}.hex
-	COMMAND ${CMAKE_OBJCOPY} -O binary $<TARGET_FILE:boot>
-		${CMAKE_SOURCE_DIR}/artifacts/${BOOT_FULL_NAME}.bin
-	COMMAND ${CMAKE_COMMAND} -E copy
-		$<TARGET_FILE:boot>
-		${CMAKE_SOURCE_DIR}/${BUILD_DIR}/boot_${FW_PLATFORM_MCU}.elf
-	COMMAND ${CMAKE_OBJCOPY} -O ihex   $<TARGET_FILE:boot>
-		${CMAKE_SOURCE_DIR}/${BUILD_DIR}/boot_${FW_PLATFORM_MCU}.hex
-	COMMAND ${CMAKE_OBJCOPY} -O binary $<TARGET_FILE:boot>
-		${CMAKE_SOURCE_DIR}/${BUILD_DIR}/boot_${FW_PLATFORM_MCU}.bin
+	COMMAND ${CMAKE_COMMAND} -E make_directory ${CMAKE_SOURCE_DIR}/artifacts
+	COMMAND ${CMAKE_COMMAND} -E copy $<TARGET_FILE:boot> ${CMAKE_SOURCE_DIR}/artifacts/${BOOT_FULL_NAME}.elf
+	COMMAND ${CMAKE_OBJCOPY} -O ihex $<TARGET_FILE:boot> ${CMAKE_SOURCE_DIR}/artifacts/${BOOT_FULL_NAME}.hex
+	COMMAND ${CMAKE_OBJCOPY} -O binary $<TARGET_FILE:boot> ${CMAKE_SOURCE_DIR}/artifacts/${BOOT_FULL_NAME}.bin
+	COMMAND ${CMAKE_COMMAND} -E copy $<TARGET_FILE:boot> ${CMAKE_SOURCE_DIR}/${BUILD_DIR}/boot_${FW_MCU}.elf
+	COMMAND ${CMAKE_OBJCOPY} -O ihex $<TARGET_FILE:boot> ${CMAKE_SOURCE_DIR}/${BUILD_DIR}/boot_${FW_MCU}.hex
+	COMMAND ${CMAKE_OBJCOPY} -O binary $<TARGET_FILE:boot> ${CMAKE_SOURCE_DIR}/${BUILD_DIR}/boot_${FW_MCU}.bin
 )

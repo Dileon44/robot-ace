@@ -11,13 +11,12 @@
             }
         },
         {
-            "name": "m0r0c0",
+            "name": "b_g431b_esc1_r0c0",
             "inherits": "default",
             "cacheVariables": {
-                "FW_PLATFORM": "m0r0c0",
-                "FW_PLATFORM_MCU": "m0",
-                "FW_PLATFORM_REV": "r0",
-                "FW_PLATFORM_CFG": "c0"
+                "FW_BOARD": "b_g431b_esc1",
+                "FW_BOARD_VARIANT": "r0c0",
+                "FW_MCU": "stm32g431"
             }
         },
         {
@@ -51,9 +50,9 @@
             "configurePreset": "default"
         },
         {
-            "name": "m0r0c0",
+            "name": "b_g431b_esc1_r0c0",
             "inherits": "base",
-            "configurePreset": "m0r0c0"
+            "configurePreset": "b_g431b_esc1_r0c0"
         }
     ]
 }

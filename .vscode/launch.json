@@ -8,8 +8,8 @@
             },
             "type": "cortex-debug",
             "request": "launch",
-            "executable": "${workspaceFolder}/build/fw_m0.elf",
-            "svdFile": "${workspaceFolder}/platform/m0/core/stm32g431.svd",
+            "executable": "${workspaceFolder}/build/fw_stm32g431.elf",
+            "svdFile": "${workspaceFolder}/mcu/stm32g4/vendor/st/stm32g431.svd",
             "gdbPath": "${config:gdb_path}",
             "showDevDebugOutput": "raw",
             "servertype": "stlink",
@@ -22,8 +22,8 @@
             },
             "type": "cortex-debug",
             "request": "attach",
-            "executable": "${workspaceFolder}/build/fw_m0.elf",
-            "svdFile": "${workspaceFolder}/platform/m0/core/stm32g431.svd",
+            "executable": "${workspaceFolder}/build/fw_stm32g431.elf",
+            "svdFile": "${workspaceFolder}/mcu/stm32g4/vendor/st/stm32g431.svd",
             "gdbPath": "${config:gdb_path}",
             "showDevDebugOutput": "raw",
             "servertype": "stlink",
@@ -36,8 +36,8 @@
             },
             "type": "cortex-debug",
             "request": "launch",
-            "executable": "${workspaceFolder}/build/fw_m0.elf",
-            "svdFile": "${workspaceFolder}/platform/m0/core/stm32g431.svd",
+            "executable": "${workspaceFolder}/build/fw_stm32g431.elf",
+            "svdFile": "${workspaceFolder}/mcu/stm32g4/vendor/st/stm32g431.svd",
             "gdbPath": "${config:gdb_path}",
             "showDevDebugOutput": "raw",
             "servertype": "openocd",
@@ -45,7 +45,7 @@
             "interface": "swd",
             "configFiles": [
                 "${config:openocd_scripts_path}/interface/stlink.cfg",
-                "${workspaceFolder}/platform/m0/stm32g4x.cfg"
+                "${workspaceFolder}/mcu/stm32g4/debug/stm32g4x.cfg"
             ],
             "liveWatch": {
                 "enabled": true,
@@ -59,8 +59,8 @@
             },
             "type": "cortex-debug",
             "request": "attach",
-            "executable": "${workspaceFolder}/build/fw_m0.elf",
-            "svdFile": "${workspaceFolder}/platform/m0/core/stm32g431.svd",
+            "executable": "${workspaceFolder}/build/fw_stm32g431.elf",
+            "svdFile": "${workspaceFolder}/mcu/stm32g4/vendor/st/stm32g431.svd",
             "gdbPath": "${config:gdb_path}",
             "showDevDebugOutput": "raw",
             "servertype": "openocd",
@@ -68,7 +68,7 @@
             "interface": "swd",
             "configFiles": [
                 "${config:openocd_scripts_path}/interface/stlink.cfg",
-                "${workspaceFolder}/platform/m0/stm32g4x.cfg"
+                "${workspaceFolder}/mcu/stm32g4/debug/stm32g4x.cfg"
             ],
             "liveWatch": {
                 "enabled": true,
@@ -82,8 +82,8 @@
             },
             "type": "cortex-debug",
             "request": "launch",
-            "executable": "${workspaceFolder}/build/fw_m0.elf",
-            "svdFile": "${workspaceFolder}/platform/m0/core/stm32g431.svd",
+            "executable": "${workspaceFolder}/build/fw_stm32g431.elf",
+            "svdFile": "${workspaceFolder}/mcu/stm32g4/vendor/st/stm32g431.svd",
             "gdbPath": "${config:gdb_path}",
             "showDevDebugOutput": "raw",
             "servertype": "openocd",
@@ -91,7 +91,7 @@
             "interface": "swd",
             "configFiles": [
                 "${workspaceFolder}/platform/cmsis-dap.cfg",
-                "${workspaceFolder}/platform/m0/stm32g4x.cfg"
+                "${workspaceFolder}/mcu/stm32g4/debug/stm32g4x.cfg"
             ],
             "liveWatch": {
                 "enabled": true,
@@ -105,8 +105,8 @@
             },
             "type": "cortex-debug",
             "request": "attach",
-            "executable": "${workspaceFolder}/build/fw_m0.elf",
-            "svdFile": "${workspaceFolder}/platform/m0/core/stm32g431.svd",
+            "executable": "${workspaceFolder}/build/fw_stm32g431.elf",
+            "svdFile": "${workspaceFolder}/mcu/stm32g4/vendor/st/stm32g431.svd",
             "gdbPath": "${config:gdb_path}",
             "showDevDebugOutput": "raw",
             "servertype": "openocd",
@@ -114,7 +114,7 @@
             "interface": "swd",
             "configFiles": [
                 "${workspaceFolder}/platform/cmsis-dap.cfg",
-                "${workspaceFolder}/platform/m0/stm32g4x.cfg"
+                "${workspaceFolder}/mcu/stm32g4/debug/stm32g4x.cfg"
             ],
             "liveWatch": {
                 "enabled": true,
@@ -128,8 +128,8 @@
             },
             "type": "cortex-debug",
             "request": "launch",
-            "executable": "${workspaceFolder}/build/fw_m0.elf",
-            "svdFile": "${workspaceFolder}/platform/m0/core/stm32g431.svd",
+            "executable": "${workspaceFolder}/build/fw_stm32g431.elf",
+            "svdFile": "${workspaceFolder}/mcu/stm32g4/vendor/st/stm32g431.svd",
             "gdbPath": "${config:gdb_path}",
             "showDevDebugOutput": "raw",
             "servertype": "bmp",
@@ -142,8 +142,8 @@
             },
             "type": "cortex-debug",
             "request": "attach",
-            "executable": "${workspaceFolder}/build/fw_m0.elf",
-            "svdFile": "${workspaceFolder}/platform/m0/core/stm32g431.svd",
+            "executable": "${workspaceFolder}/build/fw_stm32g431.elf",
+            "svdFile": "${workspaceFolder}/mcu/stm32g4/vendor/st/stm32g431.svd",
             "gdbPath": "${config:gdb_path}",
             "showDevDebugOutput": "raw",
             "servertype": "bmp",

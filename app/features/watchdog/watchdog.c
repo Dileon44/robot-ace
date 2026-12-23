@@ -1,6 +1,6 @@
 #include "watchdog.h"
 #include "log.h"
-#include "platform.h"
+#include "ports/watchdog_port.h"
 
 #if DEBUG_ENABLE
 #define LOCAL_LOG_PRINT_ENABLE 0
@@ -27,11 +27,11 @@ TaskHandle_t WatchDog_GetTaskHandle(void) {
 }
 
 void WatchDog_Init(void) {
-	Pl_WatchDog_Init();
+	Port_Watchdog_Init();
 }
 
 void WatchDog_RstCnt(void) {
-	Pl_WatchDog_RstCnt();
+	Port_Watchdog_Reload();
 }
 
 static void vTask_WatchDog_Process(void* pvParameters) {

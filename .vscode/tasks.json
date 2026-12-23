@@ -15,7 +15,7 @@
         {
             "label": "🟢 | Rebuild app [prd opt:1]",
             "type": "shell",
-            "command": "./scripts/builder.sh ${config:app_prd_m0r0c0_o1}",
+            "command": "./scripts/builder.sh ${config:app_prd_b_g431b_esc1_r0c0_o1}",
             "group": "build",
             "options": { "cwd": "${workspaceFolder}" },
             "problemMatcher": "$gcc"
@@ -23,7 +23,7 @@
         {
             "label": "🟢 | Rebuild app [dev opt:1]",
             "type": "shell",
-            "command": "./scripts/builder.sh ${config:app_dev_m0r0c0_o1}",
+            "command": "./scripts/builder.sh ${config:app_dev_b_g431b_esc1_r0c0_o1}",
             "group": "build",
             "options": { "cwd": "${workspaceFolder}" },
             "problemMatcher": "$gcc"
@@ -31,7 +31,7 @@
         {
             "label": "🟢 | Rebuild app [dev opt:g]",
             "type": "shell",
-            "command": "./scripts/builder.sh ${config:app_dev_m0r0c0_og}",
+            "command": "./scripts/builder.sh ${config:app_dev_b_g431b_esc1_r0c0_og}",
             "group": "build",
             "options": { "cwd": "${workspaceFolder}" },
             "problemMatcher": "$gcc"
@@ -39,7 +39,7 @@
         {
             "label": "🟡 | Rebuild boot [prd opt:1]",
             "type": "shell",
-            "command": "./scripts/builder.sh ${config:boot_prd_m0r0c0_o1}",
+            "command": "./scripts/builder.sh ${config:boot_prd_b_g431b_esc1_r0c0_o1}",
             "group": "build",
             "options": { "cwd": "${workspaceFolder}" },
             "problemMatcher": "$gcc"
@@ -47,7 +47,7 @@
         {
             "label": "🟡 | Rebuild boot [dev opt:1]",
             "type": "shell",
-            "command": "./scripts/builder.sh ${config:boot_dev_m0r0c0_o1}",
+            "command": "./scripts/builder.sh ${config:boot_dev_b_g431b_esc1_r0c0_o1}",
             "group": "build",
             "options": { "cwd": "${workspaceFolder}" },
             "problemMatcher": "$gcc"
@@ -55,15 +55,15 @@
         {
             "label": "🟡 | Rebuild boot [dev opt:g]",
             "type": "shell",
-            "command": "./scripts/builder.sh ${config:boot_dev_m0r0c0_og}",
+            "command": "./scripts/builder.sh ${config:boot_dev_b_g431b_esc1_r0c0_og}",
             "group": "build",
             "options": { "cwd": "${workspaceFolder}" },
             "problemMatcher": "$gcc"
         },
         {
-            "label": "🧹 | Clean [m0r0c0]",
+            "label": "🧹 | Clean [b_g431b_esc1_r0c0]",
             "type": "shell",
-            "command": "./scripts/builder.sh clean preset=m0r0c0",
+            "command": "./scripts/builder.sh clean preset=b_g431b_esc1_r0c0",
             "group": "build",
             "options": { "cwd": "${workspaceFolder}" },
             "problemMatcher": []

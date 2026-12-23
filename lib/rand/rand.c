@@ -2,11 +2,8 @@
 
 #if LIB_USE_RAND
 
-#include "platform.h"
-#define EMBLIB_RAND_SEED() Pl_SysCpuCnt_Get()
-
-void Rand_Init(void) {
-	srand(EMBLIB_RAND_SEED());
+void Rand_Init(u32 seed) {
+	srand(seed);
 }
 
 u32 Rand_GetNum(void) {
