@@ -34,9 +34,9 @@
 #define AS5600_REG_BURN         0xFFu
 
 /* STATUS register bits */
-#define AS5600_STATUS_MH_BIT    (1u << 5)  /* AGC at minimum: magnet too close/strong */
+#define AS5600_STATUS_MH_BIT    (1u << 3)  /* AGC at minimum: magnet too close/strong */
 #define AS5600_STATUS_ML_BIT    (1u << 4)  /* AGC at maximum: magnet too far/weak */
-#define AS5600_STATUS_MD_BIT    (1u << 3)  /* Magnet detected — normal operation */
+#define AS5600_STATUS_MD_BIT    (1u << 5)  /* Magnet detected — normal operation */
 
 /* 12-bit angle mask */
 #define AS5600_ANGLE_MASK       0x0FFFu
