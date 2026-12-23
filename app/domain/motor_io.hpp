@@ -44,6 +44,12 @@ struct PhaseDuties {
 	float phaseW = 0.0f;
 };
 
+struct BoardAnalogSample {
+	float busVoltage_V  = 0.0f;
+	float temperature_C = 0.0f;
+	bool  valid         = false;
+};
+
 struct BoardCapabilities {
 	bool hasAngleSensor     = false;
 	bool hasPhaseCurrentSense = false;
