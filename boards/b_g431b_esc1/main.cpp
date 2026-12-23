@@ -9,6 +9,7 @@
 #include "ports/watchdog_port.h"
 #include "board_hardware.h"
 #include "power_stage.hpp"
+#include "cordic_math.hpp"
 #include "watchdog.h"
 
 constinit boards::b_g431b_esc1::PowerStage PowerStageDev{};
@@ -58,6 +59,7 @@ int main(void) {
 #endif /* DEBUG_ENABLE */
 
 	Mcu_Init(HardFault_Clbk);
+	boards::b_g431b_esc1::CordicMath::Init();
 	PowerStageDev.Init();
 	Mcu_CpuCounter_Init();
 
