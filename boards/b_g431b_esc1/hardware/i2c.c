@@ -54,48 +54,40 @@ static bool I2C_Read_Common(I2C_TypeDef* pI2Cx, u8 devAddr, u8 reg, u8* pData, u
 		return false;
 	}
 
-	if (I2C_WaitFlagReset(pI2Cx, tmo, LL_I2C_IsActiveFlag_BUSY) != true)
-		return false;
-
-	LL_I2C_DisableSMBusPEC(pI2Cx);
-	LL_I2C_DisableAutoEndMode(pI2Cx);
-	LL_I2C_SetSlaveAddr(pI2Cx, devAddr << 1);
-
-	LL_I2C_AcknowledgeNextData(pI2Cx, LL_I2C_ACK);
-	LL_I2C_SetTransferRequest(pI2Cx, LL_I2C_REQUEST_WRITE);
-	LL_I2C_SetTransferSize(pI2Cx, 1);
-
-	LL_I2C_GenerateStartCondition(pI2Cx);
-
-	if (I2C_WaitFlagSet(pI2Cx, tmo, LL_I2C_IsActiveFlag_TXE) != true) {
-		I2C_AbortTransfer(pI2Cx);
+	if (I2C_WaitFlagReset(pI2Cx, tmo, LL_I2C_IsActiveFlag_BUSY) != true) {
 		return false;
 	}
 
-	LL_I2C_AcknowledgeNextData(pI2Cx, LL_I2C_ACK);
+	const u32 addr8 = (u32)devAddr << 1;
+
+	// Write the register address, then issue a repeated START for reading.
+	LL_I2C_HandleTransfer(pI2Cx, addr8, LL_I2C_ADDRSLAVE_7BIT, 1U, LL_I2C_MODE_SOFTEND,
+						  LL_I2C_GENERATE_START_WRITE);
+	if (I2C_WaitFlagSet(pI2Cx, tmo, LL_I2C_IsActiveFlag_TXIS) != true) {
+		I2C_AbortTransfer(pI2Cx);
+		return false;
+	}
 	LL_I2C_TransmitData8(pI2Cx, reg);
-
-	if (I2C_WaitFlagSet(pI2Cx, tmo, LL_I2C_IsActiveFlag_TXE) != true) {
+	if (I2C_WaitFlagSet(pI2Cx, tmo, LL_I2C_IsActiveFlag_TC) != true) {
 		I2C_AbortTransfer(pI2Cx);
 		return false;
 	}
 
-	LL_I2C_AcknowledgeNextData(pI2Cx, LL_I2C_NACK);
-	LL_I2C_SetTransferRequest(pI2Cx, LL_I2C_REQUEST_READ);
-	LL_I2C_SetTransferSize(pI2Cx, len);
-
-	LL_I2C_GenerateStartCondition(pI2Cx);
-
+	LL_I2C_HandleTransfer(pI2Cx, addr8, LL_I2C_ADDRSLAVE_7BIT, len, LL_I2C_MODE_AUTOEND,
+						  LL_I2C_GENERATE_RESTART_7BIT_READ);
 	for (u32 i = 0; i < len; i++) {
 		if (I2C_WaitFlagSet(pI2Cx, tmo, LL_I2C_IsActiveFlag_RXNE) != true) {
 			I2C_AbortTransfer(pI2Cx);
 			return false;
 		}
-
 		*(pData + i) = LL_I2C_ReceiveData8(pI2Cx);
 	}
 
-	LL_I2C_GenerateStopCondition(pI2Cx);
+	if (I2C_WaitFlagSet(pI2Cx, tmo, LL_I2C_IsActiveFlag_STOP) != true) {
+		I2C_AbortTransfer(pI2Cx);
+		return false;
+	}
+	LL_I2C_ClearFlag_STOP(pI2Cx);
 	return true;
 }
 
@@ -105,41 +97,33 @@ static bool I2C_Write_Common(I2C_TypeDef* pI2Cx, u8 devAddr, u8 reg, u8* pData, 
 		return false;
 	}
 
-	if (I2C_WaitFlagReset(pI2Cx, tmo, LL_I2C_IsActiveFlag_BUSY) != true)
-		return false;
-
-	LL_I2C_DisableSMBusPEC(pI2Cx);
-	LL_I2C_DisableAutoEndMode(pI2Cx);
-	LL_I2C_SetSlaveAddr(pI2Cx, devAddr << 1);
-
-	LL_I2C_AcknowledgeNextData(pI2Cx, LL_I2C_ACK);
-	LL_I2C_SetTransferRequest(pI2Cx, LL_I2C_REQUEST_WRITE);
-	LL_I2C_SetTransferSize(pI2Cx, dataLen + 1);
-
-	LL_I2C_GenerateStartCondition(pI2Cx);
-
-	if (I2C_WaitFlagSet(pI2Cx, tmo, LL_I2C_IsActiveFlag_TXE) != true) {
-		I2C_AbortTransfer(pI2Cx);
+	if (I2C_WaitFlagReset(pI2Cx, tmo, LL_I2C_IsActiveFlag_BUSY) != true) {
 		return false;
 	}
 
+	const u32 addr8 = (u32)devAddr << 1;
+	LL_I2C_HandleTransfer(pI2Cx, addr8, LL_I2C_ADDRSLAVE_7BIT, dataLen + 1U,
+						  LL_I2C_MODE_AUTOEND, LL_I2C_GENERATE_START_WRITE);
+
+	if (I2C_WaitFlagSet(pI2Cx, tmo, LL_I2C_IsActiveFlag_TXIS) != true) {
+		I2C_AbortTransfer(pI2Cx);
+		return false;
+	}
 	LL_I2C_TransmitData8(pI2Cx, reg);
 
-	if (I2C_WaitFlagSet(pI2Cx, tmo, LL_I2C_IsActiveFlag_TXE) != true) {
-		I2C_AbortTransfer(pI2Cx);
-		return false;
-	}
-
 	for (u32 i = 0; i < dataLen; i++) {
-		LL_I2C_TransmitData8(pI2Cx, *(pData + i));
-
-		if (I2C_WaitFlagSet(pI2Cx, tmo, LL_I2C_IsActiveFlag_TXE) != true) {
+		if (I2C_WaitFlagSet(pI2Cx, tmo, LL_I2C_IsActiveFlag_TXIS) != true) {
 			I2C_AbortTransfer(pI2Cx);
 			return false;
 		}
+		LL_I2C_TransmitData8(pI2Cx, *(pData + i));
 	}
 
-	LL_I2C_GenerateStopCondition(pI2Cx);
+	if (I2C_WaitFlagSet(pI2Cx, tmo, LL_I2C_IsActiveFlag_STOP) != true) {
+		I2C_AbortTransfer(pI2Cx);
+		return false;
+	}
+	LL_I2C_ClearFlag_STOP(pI2Cx);
 	return true;
 }
 
