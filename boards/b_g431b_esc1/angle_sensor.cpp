@@ -4,12 +4,6 @@
 
 namespace boards::b_g431b_esc1 {
 
-namespace {
-
-constexpr float DegreesToRadians = 0.01745329251994329577f;
-
-}  // namespace
-
 RET_STATE_t AngleSensor::Init() {
 	if (!drivers::encoder::IsAttached()) {
 		return RET_STATE_ERROR;
@@ -28,7 +22,7 @@ RET_STATE_t AngleSensor::Read(app::domain::AngleSample& out) {
 		return RET_STATE_ERROR;
 	}
 
-	out.radians = sensor->GetAngleDeg() * DegreesToRadians;
+	out.radians = sensor->GetAngleDeg() * app::domain::RadiansPerDegree;
 	out.valid   = true;
 	return RET_STATE_SUCCESS;
 }

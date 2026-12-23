@@ -11,6 +11,10 @@
 
 namespace app::domain {
 
+inline constexpr float Pi                = 3.14159265358979323846f;
+inline constexpr float DegreesPerRadian = 180.0f / Pi;
+inline constexpr float RadiansPerDegree = Pi / 180.0f;
+
 struct PhaseCurrents {
 	float phaseU_A = 0.0f;
 	float phaseV_A = 0.0f;
@@ -20,6 +24,11 @@ struct PhaseCurrents {
 struct AngleSample {
 	float radians = 0.0f;
 	bool  valid   = false;
+
+	// Derived view for diagnostics/UI; the canonical value is in radians (SI).
+	[[nodiscard]] constexpr float Degrees() const {
+		return radians * DegreesPerRadian;
+	}
 };
 
 struct PhaseVoltages {
