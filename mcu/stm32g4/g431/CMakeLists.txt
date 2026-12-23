@@ -41,6 +41,7 @@ target_sources(mcu_stm32g431 INTERFACE
 	${MCU_COMMON}/tim.c
 	${MCU_COMMON}/mcu_platform.c
 	${MCU_COMMON}/delay.c
+	${MCU_COMMON}/cordic.c
 )
 target_include_directories(mcu_stm32g431 INTERFACE
 	${CMAKE_SOURCE_DIR}/shared
