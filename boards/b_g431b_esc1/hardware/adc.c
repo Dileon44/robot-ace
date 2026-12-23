@@ -3,19 +3,32 @@
 
 #define ADC_1		ADC1
 #define ADC_2		ADC2
+#define ADC_IRQ     ADC1_2_IRQn
 #define ADC_IRQ_HDL ADC1_2_IRQHandler
 
 #define ADC_CLK_EN()  LL_AHB2_GRP1_EnableClock(LL_AHB2_GRP1_PERIPH_ADC12)
 #define ADC_CLK_DIS() LL_AHB2_GRP1_DisableClock(LL_AHB2_GRP1_PERIPH_ADC12)
 
-#define ADC_RES			LL_ADC_RESOLUTION_12B
-#define ADC_SAMPLE_TIME LL_ADC_SAMPLINGTIME_12CYCLES_5
+#define ADC_RES			 LL_ADC_RESOLUTION_12B
+#define ADC_SAMPLE_TIME	 LL_ADC_SAMPLINGTIME_12CYCLES_5
+#define ADC_SLOW_SAMPLE_TIME LL_ADC_SAMPLINGTIME_47CYCLES_5
 
 #define ADC_1_CURRSENS_U_CH LL_ADC_CHANNEL_VOPAMP1
 #define ADC_2_CURRSENS_V_CH LL_ADC_CHANNEL_VOPAMP2
 #define ADC_2_CURRSENS_W_CH LL_ADC_CHANNEL_VOPAMP3_ADC2
 
+#define ADC_1_VBUS_CH  LL_ADC_CHANNEL_1
+#define ADC_1_TEMP_CH  LL_ADC_CHANNEL_5
+
+#define SLOW_ADC_DMA		   DMA1
+#define SLOW_ADC_DMA_CHANNEL   LL_DMA_CHANNEL_3
+#define SLOW_ADC_TIMER		   TIM7
+#define SLOW_ADC_TIMER_CLK_EN() LL_APB1_GRP1_EnableClock(LL_APB1_GRP1_PERIPH_TIM7)
+
 static BoardCurrentSense_Clbk_t ADC_CurrSens_ConvDoneClbk = NULL;
+static volatile u16 SlowAdcRaw[2] = {0, 0};
+static bool AdcCommonInitialized = false;
+static bool SlowAdcInitialized = false;
 
 static void ADC_DelayUs(u32 us) {
 	for (u32 waitLoopIndex = (SystemCoreClock / FREQ_1_MHZ) * us; waitLoopIndex != 0;
@@ -88,23 +101,37 @@ static bool ADC_Calibrate(ADC_TypeDef* pAdc) {
 	return true;
 }
 
-bool ADC_CurrSens_Init(BoardCurrentSense_Clbk_t pConvDoneClbk) {
+static void ADC_RegularSeqInit(void) {
+	LL_ADC_REG_SetTriggerSource(ADC_1, LL_ADC_REG_TRIG_EXT_TIM7_TRGO);
+	LL_ADC_REG_SetContinuousMode(ADC_1, LL_ADC_REG_CONV_SINGLE);
+	LL_ADC_REG_SetSequencerLength(ADC_1, LL_ADC_REG_SEQ_SCAN_ENABLE_2RANKS);
+	LL_ADC_REG_SetSequencerRanks(ADC_1, LL_ADC_REG_RANK_1, ADC_1_VBUS_CH);
+	LL_ADC_SetChannelSingleDiff(ADC_1, ADC_1_VBUS_CH, LL_ADC_SINGLE_ENDED);
+	LL_ADC_SetChannelSamplingTime(ADC_1, ADC_1_VBUS_CH, ADC_SLOW_SAMPLE_TIME);
+	LL_ADC_REG_SetSequencerRanks(ADC_1, LL_ADC_REG_RANK_2, ADC_1_TEMP_CH);
+	LL_ADC_SetChannelSingleDiff(ADC_1, ADC_1_TEMP_CH, LL_ADC_SINGLE_ENDED);
+	LL_ADC_SetChannelSamplingTime(ADC_1, ADC_1_TEMP_CH, ADC_SLOW_SAMPLE_TIME);
+	LL_ADC_REG_SetDMATransfer(ADC_1, LL_ADC_REG_DMA_TRANSFER_UNLIMITED);
+	LL_ADC_REG_SetOverrun(ADC_1, LL_ADC_REG_OVR_DATA_OVERWRITTEN);
+}
+
+static bool ADC_CommonInit(void) {
+	if (AdcCommonInitialized) {
+		return true;
+	}
+
 	if (!Mcu_InitState.Sys) {
 		PANIC();
 		return false;
 	}
-
 	if (!Mcu_ClockInfo.ADC) {
 		PANIC();
 		return false;
 	}
 
-	ADC_CurrSens_ConvDoneClbk = pConvDoneClbk;
-
 	ADC_CLK_EN();
 
 	if (!ADC_PowerUp(ADC_1) || !ADC_PowerUp(ADC_2)) {
-		ADC_CurrSens_DeInit();
 		return false;
 	}
 
@@ -113,22 +140,21 @@ bool ADC_CurrSens_Init(BoardCurrentSense_Clbk_t pConvDoneClbk) {
 	ADC_CommonInitStruct.CommonClock = LL_ADC_CLOCK_ASYNC_DIV1;
 	if (LL_ADC_CommonInit(__LL_ADC_COMMON_INSTANCE(ADC_1), &ADC_CommonInitStruct) != SUCCESS) {
 		PANIC();
-		ADC_CurrSens_DeInit();
 		return false;
 	}
 
 	if (!ADC_InjSeqInit(ADC_1, LL_ADC_INJ_SEQ_SCAN_DISABLE)) {
-		ADC_CurrSens_DeInit();
 		return false;
 	}
 	ADC_ChannelInit(ADC_1, LL_ADC_INJ_RANK_1, ADC_1_CURRSENS_U_CH);
 
 	if (!ADC_InjSeqInit(ADC_2, LL_ADC_INJ_SEQ_SCAN_ENABLE_2RANKS)) {
-		ADC_CurrSens_DeInit();
 		return false;
 	}
 	ADC_ChannelInit(ADC_2, LL_ADC_INJ_RANK_1, ADC_2_CURRSENS_V_CH);
 	ADC_ChannelInit(ADC_2, LL_ADC_INJ_RANK_2, ADC_2_CURRSENS_W_CH);
+
+	ADC_RegularSeqInit();
 
 	ADC_Calibrate(ADC_1);
 	ADC_Calibrate(ADC_2);
@@ -136,6 +162,74 @@ bool ADC_CurrSens_Init(BoardCurrentSense_Clbk_t pConvDoneClbk) {
 	// TRGO2/OC4REF falling edge selects one sample point per center-aligned period.
 	LL_ADC_INJ_SetTriggerEdge(ADC_1, LL_ADC_INJ_TRIG_EXT_FALLING);
 	LL_ADC_INJ_SetTriggerEdge(ADC_2, LL_ADC_INJ_TRIG_EXT_FALLING);
+
+	LL_ADC_ClearFlag_JEOS(ADC_1);
+	LL_ADC_ClearFlag_JEOS(ADC_2);
+
+	AdcCommonInitialized = true;
+	return true;
+}
+
+static bool ADC_SlowDmaInit(void) {
+	LL_AHB1_GRP1_EnableClock(LL_AHB1_GRP1_PERIPH_DMAMUX1);
+	LL_AHB1_GRP1_EnableClock(LL_AHB1_GRP1_PERIPH_DMA1);
+
+	LL_DMA_InitTypeDef dma;
+	LL_DMA_StructInit(&dma);
+	dma.PeriphOrM2MSrcAddress  = LL_ADC_DMA_GetRegAddr(ADC_1, LL_ADC_DMA_REG_REGULAR_DATA);
+	dma.MemoryOrM2MDstAddress  = (u32)SlowAdcRaw;
+	dma.Direction              = LL_DMA_DIRECTION_PERIPH_TO_MEMORY;
+	dma.Mode                   = LL_DMA_MODE_CIRCULAR;
+	dma.PeriphOrM2MSrcIncMode  = LL_DMA_PERIPH_NOINCREMENT;
+	dma.MemoryOrM2MDstIncMode  = LL_DMA_MEMORY_INCREMENT;
+	dma.PeriphOrM2MSrcDataSize = LL_DMA_PDATAALIGN_HALFWORD;
+	dma.MemoryOrM2MDstDataSize = LL_DMA_MDATAALIGN_HALFWORD;
+	dma.NbData                 = 2U;
+	dma.PeriphRequest          = LL_DMAMUX_REQ_ADC1;
+	dma.Priority               = LL_DMA_PRIORITY_LOW;
+	if (LL_DMA_Init(SLOW_ADC_DMA, SLOW_ADC_DMA_CHANNEL, &dma) != SUCCESS) {
+		return false;
+	}
+	LL_DMA_EnableChannel(SLOW_ADC_DMA, SLOW_ADC_DMA_CHANNEL);
+	return true;
+}
+
+static bool ADC_SlowTimerInit(u32 frequency_hz) {
+	if ((frequency_hz == 0U) || (frequency_hz > FREQ_1_MHZ)) {
+		return false;
+	}
+
+	const u32 apb1 = Mcu_ClockInfo.APB1;
+	const u32 timer_clock = (LL_RCC_GetAPB1Prescaler() == LL_RCC_APB1_DIV_1)
+								? apb1
+								: (apb1 * 2U);
+	if (timer_clock < FREQ_1_MHZ) {
+		return false;
+	}
+
+	SLOW_ADC_TIMER_CLK_EN();
+	LL_TIM_DeInit(SLOW_ADC_TIMER);
+
+	LL_TIM_InitTypeDef tb;
+	LL_TIM_StructInit(&tb);
+	tb.Prescaler         = (timer_clock / FREQ_1_MHZ) - 1U;
+	tb.CounterMode       = LL_TIM_COUNTERMODE_UP;
+	tb.Autoreload        = (FREQ_1_MHZ / frequency_hz) - 1U;
+	tb.ClockDivision     = LL_TIM_CLOCKDIVISION_DIV1;
+	tb.RepetitionCounter = 0U;
+	if (LL_TIM_Init(SLOW_ADC_TIMER, &tb) != SUCCESS) {
+		return false;
+	}
+	LL_TIM_SetTriggerOutput(SLOW_ADC_TIMER, LL_TIM_TRGO_UPDATE);
+	LL_TIM_EnableCounter(SLOW_ADC_TIMER);
+	return true;
+}
+
+bool ADC_CurrSens_Init(BoardCurrentSense_Clbk_t pConvDoneClbk) {
+	ADC_CurrSens_ConvDoneClbk = pConvDoneClbk;
+	if (!ADC_CommonInit()) {
+		return false;
+	}
 
 	LL_ADC_ClearFlag_JEOS(ADC_1);
 	LL_ADC_ClearFlag_JEOS(ADC_2);
@@ -147,40 +241,68 @@ bool ADC_CurrSens_Init(BoardCurrentSense_Clbk_t pConvDoneClbk) {
 	// external-trigger mode, so every TIM1 TRGO2 edge starts a new conversion.
 	LL_ADC_INJ_StartConversion(ADC_1);
 	LL_ADC_INJ_StartConversion(ADC_2);
-
 	return true;
 }
 
 bool ADC_CurrSens_DeInit(void) {
-	if (!Mcu_InitState.Sys) {
-		PANIC();
-		return false;
-	}
-
 	Sys_NVIC_Disable(ADC_IRQ);
 	LL_ADC_DisableIT_JEOS(ADC_2);
 
 	if (LL_ADC_IsEnabled(ADC_1)) {
 		LL_ADC_INJ_StopConversion(ADC_1);
-		LL_ADC_Disable(ADC_1);
-		while (LL_ADC_IsEnabled(ADC_1)) {
-		}
 	}
 	if (LL_ADC_IsEnabled(ADC_2)) {
 		LL_ADC_INJ_StopConversion(ADC_2);
-		LL_ADC_Disable(ADC_2);
-		while (LL_ADC_IsEnabled(ADC_2)) {
-		}
 	}
 
-	bool rs = true;
-	rs		= rs && (LL_ADC_DeInit(ADC_1) == SUCCESS);
-	rs		= rs && (LL_ADC_DeInit(ADC_2) == SUCCESS);
-
-	ADC_CLK_DIS();
 	ADC_CurrSens_ConvDoneClbk = NULL;
+	if (!SlowAdcInitialized) {
+		if (LL_ADC_IsEnabled(ADC_1)) {
+			LL_ADC_Disable(ADC_1);
+			while (LL_ADC_IsEnabled(ADC_1)) {
+			}
+		}
+		if (LL_ADC_IsEnabled(ADC_2)) {
+			LL_ADC_Disable(ADC_2);
+			while (LL_ADC_IsEnabled(ADC_2)) {
+			}
+		}
+		bool rs = true;
+		rs = rs && (LL_ADC_DeInit(ADC_1) == SUCCESS);
+		rs = rs && (LL_ADC_DeInit(ADC_2) == SUCCESS);
+		ADC_CLK_DIS();
+		AdcCommonInitialized = false;
+		return rs;
+	}
+	return true;
+}
 
-	return rs;
+bool ADC_Slow_Init(u32 frequency_hz) {
+	if (SlowAdcInitialized) {
+		return true;
+	}
+	if (!ADC_CommonInit()) {
+		return false;
+	}
+	if (!ADC_SlowDmaInit()) {
+		return false;
+	}
+	if (!ADC_SlowTimerInit(frequency_hz)) {
+		return false;
+	}
+
+	LL_ADC_REG_StartConversion(ADC_1);
+	SlowAdcInitialized = true;
+	return true;
+}
+
+bool ADC_Slow_GetRaw(u16* pVbusRaw, u16* pTemperatureRaw) {
+	if (!SlowAdcInitialized || !pVbusRaw || !pTemperatureRaw) {
+		return false;
+	}
+	*pVbusRaw        = SlowAdcRaw[0];
+	*pTemperatureRaw = SlowAdcRaw[1];
+	return true;
 }
 
 void ADC_IRQ_HDL(void) {
