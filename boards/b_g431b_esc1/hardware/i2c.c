@@ -18,23 +18,30 @@
 
 typedef u32 (*flagFunc)(const I2C_TypeDef* I2Cx);
 
+static void I2C_AbortTransfer(I2C_TypeDef* pI2Cx) {
+	LL_I2C_GenerateStopCondition(pI2Cx);
+	LL_I2C_ClearFlag_NACK(pI2Cx);
+}
+
 static bool I2C_WaitFlagSet(I2C_TypeDef* pI2Cx, u32 tmo, flagFunc func) {
 	u32 endTime = Mcu_DelayTimer_GetMs() + tmo;
-	while (!func(pI2Cx)) {
+	for (;;) {
+		if (LL_I2C_IsActiveFlag_NACK(pI2Cx)) {
+			return false;
+		}
+		if (func(pI2Cx)) {
+			return true;
+		}
 		if (Mcu_DelayTimer_GetMs() > endTime) {
-			PANIC();
 			return false;
 		}
 	}
-
-	return true;
 }
 
 static bool I2C_WaitFlagReset(I2C_TypeDef* pI2Cx, u32 tmo, flagFunc func) {
 	u32 endTime = Mcu_DelayTimer_GetMs() + tmo;
 	while (func(pI2Cx)) {
 		if (Mcu_DelayTimer_GetMs() > endTime) {
-			PANIC();
 			return false;
 		}
 	}
@@ -61,7 +68,7 @@ static bool I2C_Read_Common(I2C_TypeDef* pI2Cx, u8 devAddr, u8 reg, u8* pData, u
 	LL_I2C_GenerateStartCondition(pI2Cx);
 
 	if (I2C_WaitFlagSet(pI2Cx, tmo, LL_I2C_IsActiveFlag_TXE) != true) {
-		LL_I2C_GenerateStopCondition(pI2Cx);
+		I2C_AbortTransfer(pI2Cx);
 		return false;
 	}
 
@@ -69,7 +76,7 @@ static bool I2C_Read_Common(I2C_TypeDef* pI2Cx, u8 devAddr, u8 reg, u8* pData, u
 	LL_I2C_TransmitData8(pI2Cx, reg);
 
 	if (I2C_WaitFlagSet(pI2Cx, tmo, LL_I2C_IsActiveFlag_TXE) != true) {
-		LL_I2C_GenerateStopCondition(pI2Cx);
+		I2C_AbortTransfer(pI2Cx);
 		return false;
 	}
 
@@ -81,7 +88,7 @@ static bool I2C_Read_Common(I2C_TypeDef* pI2Cx, u8 devAddr, u8 reg, u8* pData, u
 
 	for (u32 i = 0; i < len; i++) {
 		if (I2C_WaitFlagSet(pI2Cx, tmo, LL_I2C_IsActiveFlag_RXNE) != true) {
-			LL_I2C_GenerateStopCondition(pI2Cx);
+			I2C_AbortTransfer(pI2Cx);
 			return false;
 		}
 
@@ -112,14 +119,14 @@ static bool I2C_Write_Common(I2C_TypeDef* pI2Cx, u8 devAddr, u8 reg, u8* pData, 
 	LL_I2C_GenerateStartCondition(pI2Cx);
 
 	if (I2C_WaitFlagSet(pI2Cx, tmo, LL_I2C_IsActiveFlag_TXE) != true) {
-		LL_I2C_GenerateStopCondition(pI2Cx);
+		I2C_AbortTransfer(pI2Cx);
 		return false;
 	}
 
 	LL_I2C_TransmitData8(pI2Cx, reg);
 
 	if (I2C_WaitFlagSet(pI2Cx, tmo, LL_I2C_IsActiveFlag_TXE) != true) {
-		LL_I2C_GenerateStopCondition(pI2Cx);
+		I2C_AbortTransfer(pI2Cx);
 		return false;
 	}
 
@@ -127,7 +134,7 @@ static bool I2C_Write_Common(I2C_TypeDef* pI2Cx, u8 devAddr, u8 reg, u8* pData, 
 		LL_I2C_TransmitData8(pI2Cx, *(pData + i));
 
 		if (I2C_WaitFlagSet(pI2Cx, tmo, LL_I2C_IsActiveFlag_TXE) != true) {
-			LL_I2C_GenerateStopCondition(pI2Cx);
+			I2C_AbortTransfer(pI2Cx);
 			return false;
 		}
 	}
