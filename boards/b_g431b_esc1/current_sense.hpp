@@ -18,24 +18,28 @@ class CurrentSense final : public app::ports::ICurrentSense {
 	RET_STATE_t Calibrate() override;
 	RET_STATE_t Sample(app::domain::PhaseCurrents& out) override;
 
-	bool                     IsCalibrated() const { return calibrated_; }
-	const CalibrationInfo&   GetCalibrationInfo() const { return calibration_; }
-	u16                      GetRawCount(u32 phase) const;
+	bool IsCalibrated() const {
+		return calibrated_;
+	}
+	const CalibrationInfo& GetCalibrationInfo() const {
+		return calibration_;
+	}
+	u16 GetRawCount(u32 phase) const;
 
   private:
 	static void ConversionCallback(const u16* pRaw, u16 len);
-	void        OnConversion(const u16* pRaw, u16 len);
-	bool        SampleRaw();
-	bool        WaitForSample();
+	void OnConversion(const u16* pRaw, u16 len);
+	bool SampleRaw();
+	bool WaitForSample();
 	static void DelayUs(u32 us);
 
 	static CurrentSense* active_;
 
-	volatile u16 raw_[3]          = {};
-	volatile u32 sampleCount_     = 0;
-	CalibrationInfo calibration_  = {};
-	bool calibrated_              = false;
-	bool initialized_             = false;
+	volatile u16 raw_[3]		 = {};
+	volatile u32 sampleCount_	 = 0;
+	CalibrationInfo calibration_ = {};
+	bool calibrated_			 = false;
+	bool initialized_			 = false;
 };
 
 extern CurrentSense CurrentSenseDev;

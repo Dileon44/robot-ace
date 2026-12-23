@@ -14,13 +14,13 @@ typedef struct {
 	u32 Apb2;
 } Port_SystemClocks_t;
 
-void        Port_System_Reset(void);
-u32         Port_System_GetCpuCounter(void);
-u32*        Port_System_GetUidStr(char* pDst);
-void        Port_System_GetCpuStr(char* pDst);
-u32         Port_System_GetFlashSize(void);
+void Port_System_Reset(void);
+u32 Port_System_GetCpuCounter(void);
+u32* Port_System_GetUidStr(char* pDst);
+void Port_System_GetCpuStr(char* pDst);
+u32 Port_System_GetFlashSize(void);
 const char* Port_System_GetResetFlagStr(void);
-void        Port_System_GetClocks(Port_SystemClocks_t* pClocks);
+void Port_System_GetClocks(Port_SystemClocks_t* pClocks);
 
 #ifdef __cplusplus
 }

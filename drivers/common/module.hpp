@@ -18,7 +18,7 @@ namespace drivers {
 // ADC start, ...) are added by the derived interface in each module.
 class IModuleBus {
   public:
-	virtual bool Init()   = 0;
+	virtual bool Init()	  = 0;
 	virtual bool DeInit() = 0;
 
   protected:
@@ -28,8 +28,8 @@ class IModuleBus {
 
 class IModule {
   public:
-	virtual bool        Init()       = 0;
-	virtual bool        DeInit()     = 0;
+	virtual bool Init()				 = 0;
+	virtual bool DeInit()			 = 0;
 	virtual const char* Name() const = 0;
 
 	// Called by AttachModule() once Init() succeeded. The module stores itself
@@ -44,7 +44,7 @@ class IModule {
 };
 
 struct ModuleEntry {
-	IModule*    module;
+	IModule* module;
 	IModuleBus* bus;
 };
 

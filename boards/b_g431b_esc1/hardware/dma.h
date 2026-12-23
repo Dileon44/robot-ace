@@ -1,8 +1,8 @@
 #ifndef __DMA_H
 #define __DMA_H
 
-#include "main.h"
 #include "board_hardware.h"
+#include "main.h"
 
 #define DMA_DEBUG_TX			DMA1
 #define DMA_DEBUG_TX_CHANNEL	LL_DMA_CHANNEL_1

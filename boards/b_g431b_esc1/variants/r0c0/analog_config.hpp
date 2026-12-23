@@ -31,36 +31,34 @@ namespace boards::b_g431b_esc1::variant {
  * -------------------------------------------------------------------------- */
 
 inline constexpr float AdcReferenceVoltage_V = 3.3f;
-inline constexpr float AdcFullScale          = 4096.0f;
-inline constexpr float ShuntResistance_Ohm   = 0.003f;
+inline constexpr float AdcFullScale			 = 4096.0f;
+inline constexpr float ShuntResistance_Ohm	 = 0.003f;
 
 // Internal OPAMP PGA setting: LL_OPAMP_PGA_GAIN_16_OR_MINUS_15 in opamp.c.
 inline constexpr float OpampPgaGain = 16.0f;
 
 // External bias/attenuation network around each OPAMP input.
-inline constexpr float BiasDividerRTop_Ohm    = 22000.0f;  // R64: +3.3V -> VINP node
-inline constexpr float BiasDividerRBottom_Ohm = 2200.0f;   // R80: VINP node -> GND
-inline constexpr float InputSeriesResistance_Ohm = 1500.0f;  // R67: Vshunt+ -> VINP node
+inline constexpr float BiasDividerRTop_Ohm		 = 22000.0f;  // R64: +3.3V -> VINP node
+inline constexpr float BiasDividerRBottom_Ohm	 = 2200.0f;	  // R80: VINP node -> GND
+inline constexpr float InputSeriesResistance_Ohm = 1500.0f;	  // R67: Vshunt+ -> VINP node
 
 inline constexpr float BiasTheveninResistance_Ohm =
-	(BiasDividerRTop_Ohm * BiasDividerRBottom_Ohm) /
-	(BiasDividerRTop_Ohm + BiasDividerRBottom_Ohm);
+	(BiasDividerRTop_Ohm * BiasDividerRBottom_Ohm) / (BiasDividerRTop_Ohm + BiasDividerRBottom_Ohm);
 
 inline constexpr float ShuntToOpampInputRatio =
-	BiasTheveninResistance_Ohm /
-	(InputSeriesResistance_Ohm + BiasTheveninResistance_Ohm);
+	BiasTheveninResistance_Ohm / (InputSeriesResistance_Ohm + BiasTheveninResistance_Ohm);
 
 // Vout change per volt across the shunt: (64/7) V/V.
 inline constexpr float CurrentSenseVoltageGain = OpampPgaGain * ShuntToOpampInputRatio;
 
 // Zero-offset calibration and plausibility limits, in ADC counts.
-inline constexpr u32 CalibrationSamples    = 256U;
+inline constexpr u32 CalibrationSamples	   = 256U;
 inline constexpr u32 CalibrationSpacing_us = 10U;
-inline constexpr u32 SampleTimeout_us      = 1000U;
-inline constexpr float ZeroMinCount        = 2200.0f;
-inline constexpr float ZeroMaxCount        = 2900.0f;
-inline constexpr float ZeroSpreadMax       = 200.0f;
-inline constexpr float NoiseMaxCounts      = 5.0f;
+inline constexpr u32 SampleTimeout_us	   = 1000U;
+inline constexpr float ZeroMinCount		   = 2200.0f;
+inline constexpr float ZeroMaxCount		   = 2900.0f;
+inline constexpr float ZeroSpreadMax	   = 200.0f;
+inline constexpr float NoiseMaxCounts	   = 5.0f;
 
 }  // namespace boards::b_g431b_esc1::variant
 

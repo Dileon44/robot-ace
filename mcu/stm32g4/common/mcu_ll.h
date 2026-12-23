@@ -1,7 +1,6 @@
 #ifndef __PLATFORM_INC_M0_H
 #define __PLATFORM_INC_M0_H
 
-
 #include "stm32g4xx.h"
 
 #include "stm32g4xx_ll_adc.h"

@@ -29,9 +29,9 @@ float Q31ToFloat(s32 value) {
 }
 
 app::domain::NormalizedAngle AngleFromRadians(float radians) {
-	constexpr float Pi    = app::domain::Pi;
+	constexpr float Pi	  = app::domain::Pi;
 	constexpr float TwoPi = 2.0f * Pi;
-	float wrapped = radians;
+	float wrapped		  = radians;
 	if (wrapped > Pi) {
 		wrapped -= TwoPi;
 		if (wrapped > Pi) {
@@ -65,20 +65,20 @@ app::math::SinCos CordicMath::SinCos(float radians) {
 }
 
 app::math::Polar CordicMath::Atan2Modulus(float y, float x) {
-	const float ax = std::fabs(x);
-	const float ay = std::fabs(y);
+	const float ax		= std::fabs(x);
+	const float ay		= std::fabs(y);
 	const float max_abs = (ax > ay) ? ax : ay;
 	if (!(max_abs > 0.0f)) {
 		return {0.0f, 0.0f};
 	}
 
 	// Keep normalized magnitude <= 0.7071, safely inside the Q1.31 range.
-	const float scale = max_abs * 2.0f;
+	const float scale	  = max_abs * 2.0f;
 	const float inv_scale = 1.0f / scale;
-	s32 angle_q31 = 0;
-	s32 modulus_q31 = 0;
-	Mcu_Cordic_Atan2ModulusQ31(FloatToQ31(x * inv_scale), FloatToQ31(y * inv_scale),
-							   &angle_q31, &modulus_q31);
+	s32 angle_q31		  = 0;
+	s32 modulus_q31		  = 0;
+	Mcu_Cordic_Atan2ModulusQ31(FloatToQ31(x * inv_scale), FloatToQ31(y * inv_scale), &angle_q31,
+							   &modulus_q31);
 
 	app::math::Polar out;
 	out.angle_rad = Q31ToFloat(angle_q31) * app::domain::Pi;

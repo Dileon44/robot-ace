@@ -43,7 +43,7 @@ void Mcu_Cordic_SinCosQ31(s32 angle_over_pi_q31, s32 modulus_q31, s32* pSinQ31, 
 	LL_CORDIC_WriteData(CORDIC, (u32)modulus_q31);
 
 	// Reading RDATA stalls until the result is ready; RES1=sin, RES2=cos.
-	const s32 sine = (s32)LL_CORDIC_ReadData(CORDIC);
+	const s32 sine	 = (s32)LL_CORDIC_ReadData(CORDIC);
 	const s32 cosine = (s32)LL_CORDIC_ReadData(CORDIC);
 	if (pSinQ31) {
 		*pSinQ31 = sine;
@@ -53,8 +53,7 @@ void Mcu_Cordic_SinCosQ31(s32 angle_over_pi_q31, s32 modulus_q31, s32* pSinQ31, 
 	}
 }
 
-void Mcu_Cordic_Atan2ModulusQ31(s32 x_q31, s32 y_q31, s32* pAngleOverPiQ31,
-								s32* pModulusQ31) {
+void Mcu_Cordic_Atan2ModulusQ31(s32 x_q31, s32 y_q31, s32* pAngleOverPiQ31, s32* pModulusQ31) {
 	LL_CORDIC_Config(CORDIC, LL_CORDIC_FUNCTION_PHASE, CordicPrecision, LL_CORDIC_SCALE_0,
 					 LL_CORDIC_NBWRITE_2, LL_CORDIC_NBREAD_2, LL_CORDIC_INSIZE_32BITS,
 					 LL_CORDIC_OUTSIZE_32BITS);
@@ -62,7 +61,7 @@ void Mcu_Cordic_Atan2ModulusQ31(s32 x_q31, s32 y_q31, s32* pAngleOverPiQ31,
 	LL_CORDIC_WriteData(CORDIC, (u32)y_q31);
 
 	// RES1=atan2(y,x)/pi, RES2=modulus.
-	const s32 angle = (s32)LL_CORDIC_ReadData(CORDIC);
+	const s32 angle	  = (s32)LL_CORDIC_ReadData(CORDIC);
 	const s32 modulus = (s32)LL_CORDIC_ReadData(CORDIC);
 	if (pAngleOverPiQ31) {
 		*pAngleOverPiQ31 = angle;

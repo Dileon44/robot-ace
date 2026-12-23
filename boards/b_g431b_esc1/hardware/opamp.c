@@ -14,7 +14,7 @@ static bool OPAMP_InitSingle(OPAMP_TypeDef* pOpamp) {
 	OPAMP_InitStruct.FunctionalMode	   = LL_OPAMP_MODE_PGA_IO0_BIAS;
 	OPAMP_InitStruct.InputNonInverting = LL_OPAMP_INPUT_NONINVERT_IO0;
 	// Must stay IO0: LL_OPAMP_Init ORs this into VM_SEL together with FunctionalMode.
-	OPAMP_InitStruct.InputInverting = LL_OPAMP_INPUT_INVERT_IO0;
+	OPAMP_InitStruct.InputInverting	   = LL_OPAMP_INPUT_INVERT_IO0;
 
 	if (LL_OPAMP_Init(pOpamp, &OPAMP_InitStruct) != SUCCESS) {
 		PANIC();
@@ -49,8 +49,8 @@ bool OPAMP_CurrSens_Init(void) {
 		return false;
 	}
 
-	for (u32 waitLoopIndex = (SystemCoreClock / FREQ_1_MHZ) * OPAMP_STARTUP_US;
-		 waitLoopIndex != 0; waitLoopIndex--) {
+	for (u32 waitLoopIndex = (SystemCoreClock / FREQ_1_MHZ) * OPAMP_STARTUP_US; waitLoopIndex != 0;
+		 waitLoopIndex--) {
 		PL_NOP();
 	}
 
@@ -67,10 +67,10 @@ bool OPAMP_CurrSens_DeInit(void) {
 	LL_OPAMP_Disable(OPAMP_CURR_SENS_V);
 	LL_OPAMP_Disable(OPAMP_CURR_SENS_W);
 
-	bool rs	 = true;
-	rs		 = rs && (LL_OPAMP_DeInit(OPAMP_CURR_SENS_U) == SUCCESS);
-	rs		 = rs && (LL_OPAMP_DeInit(OPAMP_CURR_SENS_V) == SUCCESS);
-	rs		 = rs && (LL_OPAMP_DeInit(OPAMP_CURR_SENS_W) == SUCCESS);
+	bool rs = true;
+	rs		= rs && (LL_OPAMP_DeInit(OPAMP_CURR_SENS_U) == SUCCESS);
+	rs		= rs && (LL_OPAMP_DeInit(OPAMP_CURR_SENS_V) == SUCCESS);
+	rs		= rs && (LL_OPAMP_DeInit(OPAMP_CURR_SENS_W) == SUCCESS);
 
 	return rs;
 }

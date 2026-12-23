@@ -11,9 +11,8 @@ namespace {
 
 constexpr float KelvinOffset = 273.15f;
 
-constexpr float VbusRatio =
-	(variant::VbusDividerRTop_Ohm + variant::VbusDividerRBottom_Ohm) /
-	variant::VbusDividerRBottom_Ohm;
+constexpr float VbusRatio = (variant::VbusDividerRTop_Ohm + variant::VbusDividerRBottom_Ohm) /
+							variant::VbusDividerRBottom_Ohm;
 
 }  // namespace
 
@@ -54,7 +53,7 @@ RET_STATE_t AnalogInputs::Read(app::domain::BoardAnalogSample& out) {
 	}
 
 	out.temperature_C = (1.0f / inv_temperature_k) - KelvinOffset;
-	out.valid         = true;
+	out.valid		  = true;
 	return RET_STATE_SUCCESS;
 }
 

@@ -1,8 +1,8 @@
 #ifndef __BOARD_HARDWARE_H
 #define __BOARD_HARDWARE_H
 
-#include "mcu_platform.h"
 #include "board_irq_cfg.h"
+#include "mcu_platform.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -24,7 +24,7 @@ typedef void (*BoardDebug_RxClbk_t)(void);
 typedef void (*BoardCurrentSense_Clbk_t)(const u16* pRaw, u16 len);
 
 void BoardDebug_Init(u8* pTxBuff, u16 TxBuffLen, BoardDebug_TxClbk_t pTxClbk, u8* pRxBuff,
-				   u16 RxBuffLen, BoardDebug_RxClbk_t pRxClbk);
+					 u16 RxBuffLen, BoardDebug_RxClbk_t pRxClbk);
 void BoardDebug_EnableTx(void);
 void BoardDebug_EnableRx(void);
 void BoardDebug_DisableTx(void);

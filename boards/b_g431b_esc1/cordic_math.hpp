@@ -1,9 +1,9 @@
 #ifndef __BOARD_CORDIC_MATH_HPP
 #define __BOARD_CORDIC_MATH_HPP
 
+#include "def_types.h"
 #include "domain/motor_io.hpp"
 #include "math/trig.hpp"
-#include "def_types.h"
 
 namespace boards::b_g431b_esc1 {
 
@@ -18,8 +18,8 @@ class CordicMath {
 
 	static app::math::SinCos SinCos(app::domain::NormalizedAngle angle);
 	static app::math::SinCos SinCos(float radians);
-	static app::math::Polar  Atan2Modulus(float y, float x);
-	static float             Atan2(float y, float x);
+	static app::math::Polar Atan2Modulus(float y, float x);
+	static float Atan2(float y, float x);
 };
 
 static_assert(app::math::TrigBackend<CordicMath>);

@@ -10,13 +10,13 @@
 namespace app::math {
 
 struct SinCos {
-	float sine   = 0.0f;
+	float sine	 = 0.0f;
 	float cosine = 0.0f;
 };
 
 struct Polar {
-	float angle_rad  = 0.0f;
-	float magnitude  = 0.0f;
+	float angle_rad = 0.0f;
+	float magnitude = 0.0f;
 };
 
 /*
@@ -48,13 +48,13 @@ class FloatMath {
  * root. No virtual calls are needed on the FOC path.
  */
 template <class M>
-concept TrigBackend = requires(app::domain::NormalizedAngle angle, float radians, float y,
-							   float x) {
-	{ M::SinCos(angle) } -> std::same_as<SinCos>;
-	{ M::SinCos(radians) } -> std::same_as<SinCos>;
-	{ M::Atan2Modulus(y, x) } -> std::same_as<Polar>;
-	{ M::Atan2(y, x) } -> std::same_as<float>;
-};
+concept TrigBackend =
+	requires(app::domain::NormalizedAngle angle, float radians, float y, float x) {
+		{ M::SinCos(angle) } -> std::same_as<SinCos>;
+		{ M::SinCos(radians) } -> std::same_as<SinCos>;
+		{ M::Atan2Modulus(y, x) } -> std::same_as<Polar>;
+		{ M::Atan2(y, x) } -> std::same_as<float>;
+	};
 
 }  // namespace app::math
 

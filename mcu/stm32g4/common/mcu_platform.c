@@ -1,8 +1,8 @@
 #include "mcu_platform.h"
 #include "int.h"
+#include "mcu_irq_cfg.h"
 #include "sys.h"
 #include "tim.h"
-#include "mcu_irq_cfg.h"
 
 /**
  * 4 bits for pre-emption priority,

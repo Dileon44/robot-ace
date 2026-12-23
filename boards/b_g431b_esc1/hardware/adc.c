@@ -3,32 +3,32 @@
 
 #define ADC_1		ADC1
 #define ADC_2		ADC2
-#define ADC_IRQ     ADC1_2_IRQn
+#define ADC_IRQ		ADC1_2_IRQn
 #define ADC_IRQ_HDL ADC1_2_IRQHandler
 
 #define ADC_CLK_EN()  LL_AHB2_GRP1_EnableClock(LL_AHB2_GRP1_PERIPH_ADC12)
 #define ADC_CLK_DIS() LL_AHB2_GRP1_DisableClock(LL_AHB2_GRP1_PERIPH_ADC12)
 
-#define ADC_RES			 LL_ADC_RESOLUTION_12B
-#define ADC_SAMPLE_TIME	 LL_ADC_SAMPLINGTIME_12CYCLES_5
+#define ADC_RES				 LL_ADC_RESOLUTION_12B
+#define ADC_SAMPLE_TIME		 LL_ADC_SAMPLINGTIME_12CYCLES_5
 #define ADC_SLOW_SAMPLE_TIME LL_ADC_SAMPLINGTIME_47CYCLES_5
 
 #define ADC_1_CURRSENS_U_CH LL_ADC_CHANNEL_VOPAMP1
 #define ADC_2_CURRSENS_V_CH LL_ADC_CHANNEL_VOPAMP2
 #define ADC_2_CURRSENS_W_CH LL_ADC_CHANNEL_VOPAMP3_ADC2
 
-#define ADC_1_VBUS_CH  LL_ADC_CHANNEL_1
-#define ADC_1_TEMP_CH  LL_ADC_CHANNEL_5
+#define ADC_1_VBUS_CH LL_ADC_CHANNEL_1
+#define ADC_1_TEMP_CH LL_ADC_CHANNEL_5
 
-#define SLOW_ADC_DMA		   DMA1
-#define SLOW_ADC_DMA_CHANNEL   LL_DMA_CHANNEL_3
-#define SLOW_ADC_TIMER		   TIM7
+#define SLOW_ADC_DMA			DMA1
+#define SLOW_ADC_DMA_CHANNEL	LL_DMA_CHANNEL_3
+#define SLOW_ADC_TIMER			TIM7
 #define SLOW_ADC_TIMER_CLK_EN() LL_APB1_GRP1_EnableClock(LL_APB1_GRP1_PERIPH_TIM7)
 
 static BoardCurrentSense_Clbk_t ADC_CurrSens_ConvDoneClbk = NULL;
-static volatile u16 SlowAdcRaw[2] = {0, 0};
-static bool AdcCommonInitialized = false;
-static bool SlowAdcInitialized = false;
+static volatile u16 SlowAdcRaw[2]						  = {0, 0};
+static bool AdcCommonInitialized						  = false;
+static bool SlowAdcInitialized							  = false;
 
 static void ADC_DelayUs(u32 us) {
 	for (u32 waitLoopIndex = (SystemCoreClock / FREQ_1_MHZ) * us; waitLoopIndex != 0;
@@ -63,7 +63,7 @@ static bool ADC_PowerUp(ADC_TypeDef* pAdc) {
 static bool ADC_InjSeqInit(ADC_TypeDef* pAdc, u32 seqLen) {
 	LL_ADC_INJ_InitTypeDef ADC_InjInitStruct;
 	LL_ADC_INJ_StructInit(&ADC_InjInitStruct);
-	ADC_InjInitStruct.TriggerSource	= LL_ADC_INJ_TRIG_EXT_TIM1_TRGO2;
+	ADC_InjInitStruct.TriggerSource	   = LL_ADC_INJ_TRIG_EXT_TIM1_TRGO2;
 	ADC_InjInitStruct.SequencerLength  = seqLen;
 	ADC_InjInitStruct.SequencerDiscont = LL_ADC_INJ_SEQ_DISCONT_DISABLE;
 	ADC_InjInitStruct.TrigAuto		   = LL_ADC_INJ_TRIG_INDEPENDENT;
@@ -178,15 +178,15 @@ static bool ADC_SlowDmaInit(void) {
 	LL_DMA_StructInit(&dma);
 	dma.PeriphOrM2MSrcAddress  = LL_ADC_DMA_GetRegAddr(ADC_1, LL_ADC_DMA_REG_REGULAR_DATA);
 	dma.MemoryOrM2MDstAddress  = (u32)SlowAdcRaw;
-	dma.Direction              = LL_DMA_DIRECTION_PERIPH_TO_MEMORY;
-	dma.Mode                   = LL_DMA_MODE_CIRCULAR;
+	dma.Direction			   = LL_DMA_DIRECTION_PERIPH_TO_MEMORY;
+	dma.Mode				   = LL_DMA_MODE_CIRCULAR;
 	dma.PeriphOrM2MSrcIncMode  = LL_DMA_PERIPH_NOINCREMENT;
 	dma.MemoryOrM2MDstIncMode  = LL_DMA_MEMORY_INCREMENT;
 	dma.PeriphOrM2MSrcDataSize = LL_DMA_PDATAALIGN_HALFWORD;
 	dma.MemoryOrM2MDstDataSize = LL_DMA_MDATAALIGN_HALFWORD;
-	dma.NbData                 = 2U;
-	dma.PeriphRequest          = LL_DMAMUX_REQ_ADC1;
-	dma.Priority               = LL_DMA_PRIORITY_LOW;
+	dma.NbData				   = 2U;
+	dma.PeriphRequest		   = LL_DMAMUX_REQ_ADC1;
+	dma.Priority			   = LL_DMA_PRIORITY_LOW;
 	if (LL_DMA_Init(SLOW_ADC_DMA, SLOW_ADC_DMA_CHANNEL, &dma) != SUCCESS) {
 		return false;
 	}
@@ -199,10 +199,8 @@ static bool ADC_SlowTimerInit(u32 frequency_hz) {
 		return false;
 	}
 
-	const u32 apb1 = Mcu_ClockInfo.APB1;
-	const u32 timer_clock = (LL_RCC_GetAPB1Prescaler() == LL_RCC_APB1_DIV_1)
-								? apb1
-								: (apb1 * 2U);
+	const u32 apb1		  = Mcu_ClockInfo.APB1;
+	const u32 timer_clock = (LL_RCC_GetAPB1Prescaler() == LL_RCC_APB1_DIV_1) ? apb1 : (apb1 * 2U);
 	if (timer_clock < FREQ_1_MHZ) {
 		return false;
 	}
@@ -212,10 +210,10 @@ static bool ADC_SlowTimerInit(u32 frequency_hz) {
 
 	LL_TIM_InitTypeDef tb;
 	LL_TIM_StructInit(&tb);
-	tb.Prescaler         = (timer_clock / FREQ_1_MHZ) - 1U;
-	tb.CounterMode       = LL_TIM_COUNTERMODE_UP;
-	tb.Autoreload        = (FREQ_1_MHZ / frequency_hz) - 1U;
-	tb.ClockDivision     = LL_TIM_CLOCKDIVISION_DIV1;
+	tb.Prescaler		 = (timer_clock / FREQ_1_MHZ) - 1U;
+	tb.CounterMode		 = LL_TIM_COUNTERMODE_UP;
+	tb.Autoreload		 = (FREQ_1_MHZ / frequency_hz) - 1U;
+	tb.ClockDivision	 = LL_TIM_CLOCKDIVISION_DIV1;
 	tb.RepetitionCounter = 0U;
 	if (LL_TIM_Init(SLOW_ADC_TIMER, &tb) != SUCCESS) {
 		return false;
@@ -268,8 +266,8 @@ bool ADC_CurrSens_DeInit(void) {
 			}
 		}
 		bool rs = true;
-		rs = rs && (LL_ADC_DeInit(ADC_1) == SUCCESS);
-		rs = rs && (LL_ADC_DeInit(ADC_2) == SUCCESS);
+		rs		= rs && (LL_ADC_DeInit(ADC_1) == SUCCESS);
+		rs		= rs && (LL_ADC_DeInit(ADC_2) == SUCCESS);
 		ADC_CLK_DIS();
 		AdcCommonInitialized = false;
 		return rs;
@@ -300,7 +298,7 @@ bool ADC_Slow_GetRaw(u16* pVbusRaw, u16* pTemperatureRaw) {
 	if (!SlowAdcInitialized || !pVbusRaw || !pTemperatureRaw) {
 		return false;
 	}
-	*pVbusRaw        = SlowAdcRaw[0];
+	*pVbusRaw		 = SlowAdcRaw[0];
 	*pTemperatureRaw = SlowAdcRaw[1];
 	return true;
 }

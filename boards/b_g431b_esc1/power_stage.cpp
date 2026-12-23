@@ -12,18 +12,17 @@ RET_STATE_t PowerStage::Init() {
 	BoardGate_AllOff();
 
 	const RET_STATE_t rs = BoardPwm_Init(variant::DefaultPwmFrequencyHz, variant::PwmDeadTimeNs,
-										 variant::PwmSampleOffsetNs,
-										 variant::PwmSampleGuardTicks);
+										 variant::PwmSampleOffsetNs, variant::PwmSampleGuardTicks);
 	if (rs != RET_STATE_SUCCESS) {
-		initialized_    = false;
+		initialized_	= false;
 		dutyConfigured_ = false;
-		enabled_        = false;
+		enabled_		= false;
 		return rs;
 	}
 
-	initialized_    = true;
+	initialized_	= true;
 	dutyConfigured_ = false;
-	enabled_        = false;
+	enabled_		= false;
 	return RET_STATE_SUCCESS;
 }
 
@@ -52,10 +51,10 @@ RET_STATE_t PowerStage::SetDuty(const app::domain::PhaseDuties& duties) {
 	}
 
 	const float board_max = BoardPwm_GetMaxDutyFraction();
-	const float max_duty  = (board_max < variant::MaxDutyFraction) ? board_max
-																   : variant::MaxDutyFraction;
-	const float in[3]     = {duties.phaseU, duties.phaseV, duties.phaseW};
-	float       out[3]    = {};
+	const float max_duty =
+		(board_max < variant::MaxDutyFraction) ? board_max : variant::MaxDutyFraction;
+	const float in[3] = {duties.phaseU, duties.phaseV, duties.phaseW};
+	float out[3]	  = {};
 	for (u32 i = 0U; i < 3U; i++) {
 		if (std::isnan(in[i]) || std::isinf(in[i])) {
 			return RET_STATE_ERR_PARAM;

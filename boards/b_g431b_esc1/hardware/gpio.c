@@ -97,16 +97,15 @@ void GPIO_Encoder_Dir_Set(bool clockwise) {
 	}
 }
 
-
 static void GPIO_PwmPinInit(GPIO_TypeDef* port, u32 pin, u32 alternate, u32 speed) {
 	LL_GPIO_InitTypeDef init;
 	LL_GPIO_StructInit(&init);
-	init.Pin        = pin;
-	init.Mode       = LL_GPIO_MODE_ALTERNATE;
-	init.Speed      = speed;
+	init.Pin		= pin;
+	init.Mode		= LL_GPIO_MODE_ALTERNATE;
+	init.Speed		= speed;
 	init.OutputType = LL_GPIO_OUTPUT_PUSHPULL;
-	init.Pull       = LL_GPIO_PULL_NO;
-	init.Alternate  = alternate;
+	init.Pull		= LL_GPIO_PULL_NO;
+	init.Alternate	= alternate;
 	LL_GPIO_Init(port, &init);
 }
 

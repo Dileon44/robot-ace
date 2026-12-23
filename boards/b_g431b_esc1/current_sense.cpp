@@ -11,8 +11,7 @@ namespace boards::b_g431b_esc1 {
 namespace {
 
 // ADC transfer: count -> volts at the ADC input.
-constexpr float AdcVoltsPerCount =
-	variant::AdcReferenceVoltage_V / variant::AdcFullScale;
+constexpr float AdcVoltsPerCount = variant::AdcReferenceVoltage_V / variant::AdcFullScale;
 
 // Current-sense transfer: amperes -> volts at the ADC input.
 // Vout = I * Rshunt * CurrentSenseVoltageGain.
@@ -53,28 +52,28 @@ RET_STATE_t CurrentSense::Init() {
 
 	active_ = this;
 	if (!BoardCurrentSense_Init(&CurrentSense::ConversionCallback)) {
-		active_       = nullptr;
-		initialized_  = false;
-		calibrated_   = false;
+		active_		 = nullptr;
+		initialized_ = false;
+		calibrated_	 = false;
 		return RET_STATE_ERROR;
 	}
 
 	initialized_ = true;
-	calibrated_  = false;
+	calibrated_	 = false;
 	sampleCount_ = 0U;
 	return RET_STATE_SUCCESS;
 }
 
 void CurrentSense::DelayUs(u32 us) {
 	const u32 startCycles = Mcu_CpuCounter_Get();
-	const u32 cycles      = (SystemCoreClock / FREQ_1_MHZ) * us;
+	const u32 cycles	  = (SystemCoreClock / FREQ_1_MHZ) * us;
 	while ((Mcu_CpuCounter_Get() - startCycles) < cycles) {
 	}
 }
 
 bool CurrentSense::WaitForSample() {
-	const u32 startCount    = sampleCount_;
-	const u32 startCycles   = Mcu_CpuCounter_Get();
+	const u32 startCount	= sampleCount_;
+	const u32 startCycles	= Mcu_CpuCounter_Get();
 	const u32 timeoutCycles = (SystemCoreClock / FREQ_1_MHZ) * variant::SampleTimeout_us;
 
 	while (sampleCount_ == startCount) {
@@ -97,7 +96,7 @@ RET_STATE_t CurrentSense::Calibrate() {
 		return RET_STATE_ERROR;
 	}
 
-	calibrated_ = false;
+	calibrated_	   = false;
 	Stats stats[3] = {};
 
 	for (u32 i = 0; i < variant::CalibrationSamples; i++) {
@@ -105,7 +104,7 @@ RET_STATE_t CurrentSense::Calibrate() {
 			return RET_STATE_ERR_TIMEOUT;
 		}
 		for (u32 phase = 0; phase < 3U; phase++) {
-			const float x     = static_cast<float>(raw_[phase]);
+			const float x	  = static_cast<float>(raw_[phase]);
 			const float delta = x - stats[phase].mean;
 			stats[phase].mean += delta / static_cast<float>(i + 1U);
 			stats[phase].m2 += delta * (x - stats[phase].mean);
@@ -113,7 +112,7 @@ RET_STATE_t CurrentSense::Calibrate() {
 		DelayUs(variant::CalibrationSpacing_us);
 	}
 
-	bool  ok        = true;
+	bool ok			= true;
 	float minOffset = stats[0].mean;
 	float maxOffset = stats[0].mean;
 

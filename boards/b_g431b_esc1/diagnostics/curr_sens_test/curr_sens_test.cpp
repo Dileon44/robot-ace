@@ -10,8 +10,8 @@ namespace {
 
 namespace board = boards::b_g431b_esc1;
 
-constexpr BoardCurrentSensePhase_t TestLowSidePhase       = BOARD_CURRENT_SENSE_PHASE_U;
-constexpr char                     PhaseName[3]          = {'U', 'V', 'W'};
+constexpr BoardCurrentSensePhase_t TestLowSidePhase = BOARD_CURRENT_SENSE_PHASE_U;
+constexpr char PhaseName[3]							= {'U', 'V', 'W'};
 
 constinit TaskHandle_t CurrSensTestHandle = nullptr;
 
@@ -56,17 +56,16 @@ void Process(void* pvParameters) {
 	}
 
 	const auto& calib = board::CurrentSenseDev.GetCalibrationInfo();
-	LOG_RAW("curr sens zero: U=%.2f(%.1f mV, sd=%.2f) V=%.2f(%.1f mV, sd=%.2f) "
-			"W=%.2f(%.1f mV, sd=%.2f)\r\n",
-			static_cast<double>(calib.offsetCounts[0]),
-			static_cast<double>(RawTo_mV(calib.offsetCounts[0])),
-			static_cast<double>(calib.stdDevCounts[0]),
-			static_cast<double>(calib.offsetCounts[1]),
-			static_cast<double>(RawTo_mV(calib.offsetCounts[1])),
-			static_cast<double>(calib.stdDevCounts[1]),
-			static_cast<double>(calib.offsetCounts[2]),
-			static_cast<double>(RawTo_mV(calib.offsetCounts[2])),
-			static_cast<double>(calib.stdDevCounts[2]));
+	LOG_RAW(
+		"curr sens zero: U=%.2f(%.1f mV, sd=%.2f) V=%.2f(%.1f mV, sd=%.2f) "
+		"W=%.2f(%.1f mV, sd=%.2f)\r\n",
+		static_cast<double>(calib.offsetCounts[0]),
+		static_cast<double>(RawTo_mV(calib.offsetCounts[0])),
+		static_cast<double>(calib.stdDevCounts[0]), static_cast<double>(calib.offsetCounts[1]),
+		static_cast<double>(RawTo_mV(calib.offsetCounts[1])),
+		static_cast<double>(calib.stdDevCounts[1]), static_cast<double>(calib.offsetCounts[2]),
+		static_cast<double>(RawTo_mV(calib.offsetCounts[2])),
+		static_cast<double>(calib.stdDevCounts[2]));
 
 	BoardGate_AllOff();
 	SetTestLowSide(true);
@@ -77,7 +76,7 @@ void Process(void* pvParameters) {
 		vTaskDelayUntil(&xLastWakeTime, pdMS_TO_TICKS(1000));
 
 		app::domain::PhaseCurrents currents = {};
-		rs = board::CurrentSenseDev.Sample(currents);
+		rs									= board::CurrentSenseDev.Sample(currents);
 		if (rs != RET_STATE_SUCCESS) {
 			LOG_ERROR("curr sens conversion failed: %s", RetState_GetStr(rs));
 			continue;
@@ -94,12 +93,10 @@ void Process(void* pvParameters) {
 		LOG_RAW(
 			"curr: raw %u/%u/%u | d %.2f/%.2f/%.2f | %.1f/%.1f/%.1f mV | "
 			"%.1f/%.1f/%.1f mA | sum=%.1f mA\r\n",
-			rawU, rawV, rawW,
-			calib.offsetCounts[0] - static_cast<float>(rawU),
+			rawU, rawV, rawW, calib.offsetCounts[0] - static_cast<float>(rawU),
 			calib.offsetCounts[1] - static_cast<float>(rawV),
-			calib.offsetCounts[2] - static_cast<float>(rawW),
-			RawTo_mV(rawU), RawTo_mV(rawV), RawTo_mV(rawW),
-			currentU_mA, currentV_mA, currentW_mA,
+			calib.offsetCounts[2] - static_cast<float>(rawW), RawTo_mV(rawU), RawTo_mV(rawV),
+			RawTo_mV(rawW), currentU_mA, currentV_mA, currentW_mA,
 			currentU_mA + currentV_mA + currentW_mA);
 	}
 }

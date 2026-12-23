@@ -1,8 +1,8 @@
 #ifndef __GPIO_H
 #define __GPIO_H
 
-#include "main.h"
 #include "board_hardware.h"
+#include "main.h"
 
 void GPIO_Debug_Init(void);
 

@@ -4,11 +4,11 @@
 #include "gpio.h"
 #include "i2c.h"
 #include "opamp.h"
-#include "usart.h"
 #include "pwm.h"
+#include "usart.h"
 
 void BoardDebug_Init(u8* pTxBuff, u16 TxBuffLen, BoardDebug_TxClbk_t pTxClbk, u8* pRxBuff,
-				   u16 RxBuffLen, BoardDebug_RxClbk_t pRxClbk) {
+					 u16 RxBuffLen, BoardDebug_RxClbk_t pRxClbk) {
 	GPIO_Debug_Init();
 
 	USART_Debug_Init(pRxClbk);
@@ -105,8 +105,8 @@ bool BoardCurrentSense_DeInit(void) {
 		return true;
 	}
 
-	bool rs		  = ADC_CurrSens_DeInit();
-	rs			  = OPAMP_CurrSens_DeInit() && rs;
+	bool rs			  = ADC_CurrSens_DeInit();
+	rs				  = OPAMP_CurrSens_DeInit() && rs;
 	Mcu_InitState.Adc = false;
 
 	return rs;

@@ -1,8 +1,8 @@
 #ifndef __I2C_H
 #define __I2C_H
 
-#include "main.h"
 #include "board_hardware.h"
+#include "main.h"
 #include "mcu_ll.h"
 
 bool I2C_Sensor_Init(void);
