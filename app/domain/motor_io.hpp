@@ -1,6 +1,8 @@
 #ifndef __MOTOR_IO_HPP
 #define __MOTOR_IO_HPP
 
+#include "def_types.h"
+
 /*
  * Board-independent physical I/O contracts for motor control.
  * All quantities are in SI units; conversion from ADC counts/raw angles is

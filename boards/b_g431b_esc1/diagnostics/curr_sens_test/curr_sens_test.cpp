@@ -1,53 +1,22 @@
 #include "curr_sens_test.hpp"
-#include "log.h"
+#include "analog_config.hpp"
 #include "board_hardware.h"
-
-#include <cmath>
+#include "current_sense.hpp"
+#include "log.h"
 
 #if CURR_SENS_TEST
 
 namespace {
 
-constexpr float Vref_mV							 = 3300.0f;
-constexpr float AdcFullScale					 = 4096.0f;
-constexpr float Shunt_mOhm						 = 3.0f;
-constexpr float AmpGain							 = 64.0f / 7.0f;
-constexpr float Lsb_mV							 = Vref_mV / AdcFullScale;
-constexpr float Lsb_mA							 = (Lsb_mV / AmpGain) / Shunt_mOhm * 1000.0f;
-constexpr u32 CalibSamples						 = 256;
-constexpr u32 CalibSpacing_us					 = 10;
-constexpr u32 SampleTimeout_us					 = 1000;
-constexpr float ZeroMinCount					 = 2200.0f;
-constexpr float ZeroMaxCount					 = 2900.0f;
-constexpr float ZeroSpreadMax					 = 200.0f;
-constexpr float NoiseMaxCounts					 = 5.0f;
-constexpr BoardCurrentSensePhase_t TestLowSidePhase	 = BOARD_CURRENT_SENSE_PHASE_U;
-constexpr char PhaseName[BOARD_CURRENT_SENSE_PHASE_NUM] = {'U', 'V', 'W'};
+namespace board = boards::b_g431b_esc1;
 
-struct Stats {
-	float mean = 0.0f;
-	float m2   = 0.0f;
-};
+constexpr BoardCurrentSensePhase_t TestLowSidePhase       = BOARD_CURRENT_SENSE_PHASE_U;
+constexpr char                     PhaseName[3]          = {'U', 'V', 'W'};
 
-constinit TaskHandle_t CurrSensTestHandle				   = nullptr;
-constinit volatile u16 CurrSensRaw[BOARD_CURRENT_SENSE_PHASE_NUM] = {};
-constinit volatile u32 CurrSensSampleCnt				   = 0;
-constinit float CurrSensOffsets[BOARD_CURRENT_SENSE_PHASE_NUM]	   = {};
-constinit float CurrSensStdDev[BOARD_CURRENT_SENSE_PHASE_NUM]	   = {};
-
-void CurrSensClbk(const u16* pRaw, u16 len) {
-	for (u16 i = 0; i < len; i++) {
-		CurrSensRaw[i] = pRaw[i];
-	}
-	CurrSensSampleCnt = CurrSensSampleCnt + 1;
-}
+constinit TaskHandle_t CurrSensTestHandle = nullptr;
 
 float RawTo_mV(float raw) {
-	return raw * Lsb_mV;
-}
-
-float DeltaTo_mA(u16 raw, float offset) {
-	return (offset - static_cast<float>(raw)) * Lsb_mA;
+	return raw * board::variant::AdcReferenceVoltage_V / board::variant::AdcFullScale;
 }
 
 void SetTestLowSide(bool on) {
@@ -66,82 +35,6 @@ void SetTestLowSide(bool on) {
 	}
 }
 
-void DelayUs(u32 us) {
-	const u32 startCycles = Mcu_CpuCounter_Get();
-	const u32 cycles	  = (SystemCoreClock / FREQ_1_MHZ) * us;
-	while ((Mcu_CpuCounter_Get() - startCycles) < cycles) {
-	}
-}
-
-bool Sample(void) {
-	const u32 startCnt	  = CurrSensSampleCnt;
-	const u32 startCycles = Mcu_CpuCounter_Get();
-	const u32 timeoutCycles = (SystemCoreClock / FREQ_1_MHZ) * SampleTimeout_us;
-
-	BoardCurrentSense_StartConversion();
-
-	while (CurrSensSampleCnt == startCnt) {
-		if ((Mcu_CpuCounter_Get() - startCycles) > timeoutCycles) {
-			return false;
-		}
-	}
-
-	return true;
-}
-
-bool Calibrate(void) {
-	Stats stats[BOARD_CURRENT_SENSE_PHASE_NUM] = {};
-
-	for (u32 i = 0; i < CalibSamples; i++) {
-		if (!Sample()) {
-			return false;
-		}
-		for (u32 phase = 0; phase < BOARD_CURRENT_SENSE_PHASE_NUM; phase++) {
-			const float x	  = static_cast<float>(CurrSensRaw[phase]);
-			const float delta = x - stats[phase].mean;
-			stats[phase].mean += delta / static_cast<float>(i + 1U);
-			stats[phase].m2 += delta * (x - stats[phase].mean);
-		}
-		DelayUs(CalibSpacing_us);
-	}
-
-	bool ok = true;
-	float minOffset = stats[0].mean;
-	float maxOffset = stats[0].mean;
-	for (u32 phase = 0; phase < BOARD_CURRENT_SENSE_PHASE_NUM; phase++) {
-		float variance = stats[phase].m2 / static_cast<float>(CalibSamples - 1U);
-		if (variance < 0.0f) {
-			variance = 0.0f;
-		}
-		CurrSensOffsets[phase] = stats[phase].mean;
-		CurrSensStdDev[phase]  = std::sqrt(variance);
-
-		if (CurrSensOffsets[phase] < ZeroMinCount || CurrSensOffsets[phase] > ZeroMaxCount) {
-			LOG_ERROR("curr sens offset out of range: phase %u = %.2f", phase,
-					  static_cast<double>(CurrSensOffsets[phase]));
-			ok = false;
-		}
-		if (CurrSensStdDev[phase] > NoiseMaxCounts) {
-			LOG_ERROR("curr sens noise: phase %u sd=%.2f", phase,
-					  static_cast<double>(CurrSensStdDev[phase]));
-			ok = false;
-		}
-		if (CurrSensOffsets[phase] < minOffset) {
-			minOffset = CurrSensOffsets[phase];
-		}
-		if (CurrSensOffsets[phase] > maxOffset) {
-			maxOffset = CurrSensOffsets[phase];
-		}
-	}
-
-	if (maxOffset - minOffset > ZeroSpreadMax) {
-		LOG_ERROR("curr sens offset spread: %.2f", static_cast<double>(maxOffset - minOffset));
-		ok = false;
-	}
-
-	return ok;
-}
-
 void Process(void* pvParameters) {
 	DISCARD_UNUSED(pvParameters);
 
@@ -149,29 +42,31 @@ void Process(void* pvParameters) {
 
 	BoardGate_Init();
 
-	while (!BoardCurrentSense_Init(CurrSensClbk)) {
-		LOG_ERROR("curr sens init failed");
+	RET_STATE_t rs = RET_STATE_UNDEF;
+	while ((rs = board::CurrentSenseDev.Init()) != RET_STATE_SUCCESS) {
+		LOG_ERROR("curr sens init failed: %s", RetState_GetStr(rs));
 		vTaskDelay(pdMS_TO_TICKS(1000));
 	}
 
 	vTaskDelay(pdMS_TO_TICKS(5));
 
-	while (!Calibrate()) {
-		LOG_ERROR("curr sens calibration failed");
+	while ((rs = board::CurrentSenseDev.Calibrate()) != RET_STATE_SUCCESS) {
+		LOG_ERROR("curr sens calibration failed: %s", RetState_GetStr(rs));
 		vTaskDelay(pdMS_TO_TICKS(1000));
 	}
 
+	const auto& calib = board::CurrentSenseDev.GetCalibrationInfo();
 	LOG_RAW("curr sens zero: U=%.2f(%.1f mV, sd=%.2f) V=%.2f(%.1f mV, sd=%.2f) "
 			"W=%.2f(%.1f mV, sd=%.2f)\r\n",
-			static_cast<double>(CurrSensOffsets[BOARD_CURRENT_SENSE_PHASE_U]),
-			static_cast<double>(RawTo_mV(CurrSensOffsets[BOARD_CURRENT_SENSE_PHASE_U])),
-			static_cast<double>(CurrSensStdDev[BOARD_CURRENT_SENSE_PHASE_U]),
-			static_cast<double>(CurrSensOffsets[BOARD_CURRENT_SENSE_PHASE_V]),
-			static_cast<double>(RawTo_mV(CurrSensOffsets[BOARD_CURRENT_SENSE_PHASE_V])),
-			static_cast<double>(CurrSensStdDev[BOARD_CURRENT_SENSE_PHASE_V]),
-			static_cast<double>(CurrSensOffsets[BOARD_CURRENT_SENSE_PHASE_W]),
-			static_cast<double>(RawTo_mV(CurrSensOffsets[BOARD_CURRENT_SENSE_PHASE_W])),
-			static_cast<double>(CurrSensStdDev[BOARD_CURRENT_SENSE_PHASE_W]));
+			static_cast<double>(calib.offsetCounts[0]),
+			static_cast<double>(RawTo_mV(calib.offsetCounts[0])),
+			static_cast<double>(calib.stdDevCounts[0]),
+			static_cast<double>(calib.offsetCounts[1]),
+			static_cast<double>(RawTo_mV(calib.offsetCounts[1])),
+			static_cast<double>(calib.stdDevCounts[1]),
+			static_cast<double>(calib.offsetCounts[2]),
+			static_cast<double>(RawTo_mV(calib.offsetCounts[2])),
+			static_cast<double>(calib.stdDevCounts[2]));
 
 	BoardGate_AllOff();
 	SetTestLowSide(true);
@@ -181,29 +76,31 @@ void Process(void* pvParameters) {
 	for (;;) {
 		vTaskDelayUntil(&xLastWakeTime, pdMS_TO_TICKS(1000));
 
-		if (!Sample()) {
-			LOG_ERROR("curr sens conversion timed out");
+		app::domain::PhaseCurrents currents = {};
+		rs = board::CurrentSenseDev.Sample(currents);
+		if (rs != RET_STATE_SUCCESS) {
+			LOG_ERROR("curr sens conversion failed: %s", RetState_GetStr(rs));
 			continue;
 		}
 
-		const u16 rawU	  = CurrSensRaw[BOARD_CURRENT_SENSE_PHASE_U];
-		const u16 rawV	  = CurrSensRaw[BOARD_CURRENT_SENSE_PHASE_V];
-		const u16 rawW	  = CurrSensRaw[BOARD_CURRENT_SENSE_PHASE_W];
-		const float offsetU = CurrSensOffsets[BOARD_CURRENT_SENSE_PHASE_U];
-		const float offsetV = CurrSensOffsets[BOARD_CURRENT_SENSE_PHASE_V];
-		const float offsetW = CurrSensOffsets[BOARD_CURRENT_SENSE_PHASE_W];
+		const u16 rawU = board::CurrentSenseDev.GetRawCount(0);
+		const u16 rawV = board::CurrentSenseDev.GetRawCount(1);
+		const u16 rawW = board::CurrentSenseDev.GetRawCount(2);
 
-		const float currentU_mA = DeltaTo_mA(rawU, offsetU);
-		const float currentV_mA = DeltaTo_mA(rawV, offsetV);
-		const float currentW_mA = DeltaTo_mA(rawW, offsetW);
+		const float currentU_mA = currents.phaseU_A * 1000.0f;
+		const float currentV_mA = currents.phaseV_A * 1000.0f;
+		const float currentW_mA = currents.phaseW_A * 1000.0f;
 
 		LOG_RAW(
 			"curr: raw %u/%u/%u | d %.2f/%.2f/%.2f | %.1f/%.1f/%.1f mV | "
 			"%.1f/%.1f/%.1f mA | sum=%.1f mA\r\n",
-			rawU, rawV, rawW, offsetU - static_cast<float>(rawU),
-			offsetV - static_cast<float>(rawV), offsetW - static_cast<float>(rawW),
-			RawTo_mV(rawU), RawTo_mV(rawV), RawTo_mV(rawW), currentU_mA, currentV_mA,
-			currentW_mA, currentU_mA + currentV_mA + currentW_mA);
+			rawU, rawV, rawW,
+			calib.offsetCounts[0] - static_cast<float>(rawU),
+			calib.offsetCounts[1] - static_cast<float>(rawV),
+			calib.offsetCounts[2] - static_cast<float>(rawW),
+			RawTo_mV(rawU), RawTo_mV(rawV), RawTo_mV(rawW),
+			currentU_mA, currentV_mA, currentW_mA,
+			currentU_mA + currentV_mA + currentW_mA);
 	}
 }
 
