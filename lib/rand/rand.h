@@ -6,7 +6,7 @@
 
 #if LIB_USE_RAND
 
-void Rand_Init(void);
+void Rand_Init(u32 seed);
 u32 Rand_GetNum(void);
 void Rand_GetBuff(u32* pBuff, u32 maxNum);
 s32 Rand_GetNumBetween(s32 min, s32 max);

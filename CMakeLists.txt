@@ -25,6 +25,11 @@ set(BUILD_DIR build)
 set(FW_VER_APP  ${PROJECT_VERSION})
 set(FW_VER_BOOT 1.0.0)
 
+set(FW_BOARD "b_g431b_esc1" CACHE STRING "Board package")
+set(FW_BOARD_VARIANT "r0c0" CACHE STRING "Board revision/configuration variant")
+set(FW_MCU "stm32g431" CACHE STRING "MCU package")
+set(FW_PLATFORM "${FW_BOARD}_${FW_BOARD_VARIANT}")
+
 set(FW_PROJECT "robot-ace")
 string(REGEX REPLACE "^([0-9]+)\\.([0-9]+)\\.([0-9]+)$" "\\1" FW_VER_MAJOR "${PROJECT_VERSION}")
 string(REGEX REPLACE "^([0-9]+)\\.([0-9]+)\\.([0-9]+)$" "\\2" FW_VER_MINOR "${PROJECT_VERSION}")
@@ -130,20 +135,21 @@ add_compile_definitions(
 	${DEBUG_ENABLE_DEF}
 
 	# Suppresses the __cmsis_start() block in CMSIS cmsis_gcc.h, which is dead code
-	# here — the entry point is Reset_Handler from platform/m0/startup.s. The block
+	# here — the entry point is Reset_Handler from the MCU package startup. The block
 	# declares extern variables of function-local struct types, which is ill-formed
 	# in C++ and breaks any C++ translation unit that reaches CMSIS headers.
 	__PROGRAM_START=Reset_Handler
 )
 
-# Platform — defines cpu_flags and platform targets; sets FLASH_* cache vars
-add_subdirectory(platform/${FW_PLATFORM_MCU})
+# MCU package — defines cpu_flags/cmsis targets and FLASH_* cache vars.
+string(REGEX REPLACE "^stm32" "" FW_MCU_SHORT "${FW_MCU}")
+add_subdirectory(mcu/stm32g4/${FW_MCU_SHORT})
 
-# Linker script generation (uses FLASH_* set by platform/${FW_PLATFORM_MCU})
+# Linker script generation from the selected MCU package.
 set(LD_FLASH_START ${FLASH_BOOT_ADDR})
 set(LD_FLASH_SIZE  ${FLASH_BOOT_SIZE})
 configure_file(
-	${CMAKE_SOURCE_DIR}/platform/${FW_PLATFORM_MCU}/linker_script.ld
+	${MCU_LINKER_SCRIPT}
 	${CMAKE_SOURCE_DIR}/${BUILD_DIR}/${FW_PLATFORM}_boot_linker_script.ld
 )
 unset(LD_FLASH_START)
@@ -152,7 +158,7 @@ unset(LD_FLASH_SIZE)
 set(LD_FLASH_START ${FLASH_APP_ADDR})
 set(LD_FLASH_SIZE  ${FLASH_APP_SIZE})
 configure_file(
-	${CMAKE_SOURCE_DIR}/platform/${FW_PLATFORM_MCU}/linker_script.ld
+	${MCU_LINKER_SCRIPT}
 	${CMAKE_SOURCE_DIR}/${BUILD_DIR}/${FW_PLATFORM}_app_linker_script.ld
 )
 unset(LD_FLASH_START)
@@ -174,6 +180,6 @@ set(FREERTOS_PORT "GCC_ARM_CM4F" CACHE STRING "FreeRTOS Cross Compile Port" FORC
 add_subdirectory(thirdparty)
 add_subdirectory(shared)
 add_subdirectory(lib)
-add_subdirectory(bsp)
 add_subdirectory(app)
+add_subdirectory(boards/${FW_BOARD})
 add_subdirectory(boot)

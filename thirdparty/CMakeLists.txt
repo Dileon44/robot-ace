@@ -24,7 +24,6 @@ target_include_directories(wsh_shell PUBLIC ${_WSH_SRC_DIR})
 target_include_directories(wsh_shell PRIVATE
     ${CMAKE_SOURCE_DIR}/app/conf
     ${CMAKE_SOURCE_DIR}/shared
-    ${CMAKE_SOURCE_DIR}/platform/${FW_PLATFORM_MCU}/core/CMSIS
 )
 
-target_link_libraries(wsh_shell PRIVATE cpu_flags)
+target_link_libraries(wsh_shell PRIVATE cpu_flags cmsis_core)

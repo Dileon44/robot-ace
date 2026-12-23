@@ -48,7 +48,7 @@ inline void IsrCriticalExit(IsrCriticalState mask) {
 
 #else /* bare-metal */
 
-/* Deliberately NOT Pl_IrqOff() / Pl_IrqOn(): Pl_IrqOn() is an unconditional
+/* Deliberately NOT Mcu_IrqOff() / Mcu_IrqOn(): Mcu_IrqOn() is an unconditional
  * __enable_irq(), so with two nested sections the inner one would re-enable
  * interrupts while the outer is still open — the nesting hazard that
  * def_sys.h warns about with "no nesting calls". Saving and restoring PRIMASK

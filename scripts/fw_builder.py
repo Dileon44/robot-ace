@@ -5,9 +5,9 @@ Parses key=value build arguments, translates them into CMake -D flags,
 and runs the appropriate CMake configure + build commands.
 
 Usage:
-    fw_builder.py build action=rebuild preset=m0r0c0 type=app tag=prd bsp=0
-    fw_builder.py clean preset=m0r0c0
-    fw_builder.py configure preset=m0r0c0
+    fw_builder.py build action=rebuild preset=b_g431b_esc1_r0c0 type=app tag=prd bsp=0
+    fw_builder.py clean preset=b_g431b_esc1_r0c0
+    fw_builder.py configure preset=b_g431b_esc1_r0c0
 """
 
 import logging
@@ -270,7 +270,7 @@ def build_cmake_defines(args: dict[str, str]) -> list[str]:
 def get_preset(args: dict[str, str]) -> str:
     preset = args.get("preset")
     if not preset:
-        log.error("'preset' argument is required (e.g. preset=m0r0c0)")
+        log.error("'preset' argument is required (e.g. preset=b_g431b_esc1_r0c0)")
         sys.exit(1)
     return preset
 

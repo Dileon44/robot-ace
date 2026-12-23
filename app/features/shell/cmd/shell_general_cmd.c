@@ -1,5 +1,5 @@
 #include "log.h"
-#include "platform.h"
+#include "ports/system_port.h"
 #include "wsh_shell.h"
 #include "wsh_shell_cfg.h"
 
@@ -148,7 +148,7 @@ static WSH_SHELL_RET_STATE_t ShellCmdReset(const WshShellCmd_t* pcCmd, WshShell_
 
 		switch (optCtx.Option->ID) {
 			case CMD_RESET_OPT_DEF:
-				Pl_SoftReset();
+				Port_System_Reset();
 				break;
 
 			case CMD_RESET_OPT_HELP:

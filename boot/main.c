@@ -1,19 +1,19 @@
 #include "main.h"
-#include "platform.h"
+#include "mcu_platform.h"
 
 #if DEBUG_ENABLE
 #warning DEBUG_ENABLE
 #endif
 
 int main(void) {
-	// Pl_JumpToAddr();
+	// Mcu_JumpToAddr();
 }
 
 void ErrorHandler(const char* pFile, int line) {
 	DISCARD_UNUSED(pFile);
 	DISCARD_UNUSED(line);
 
-	Pl_IrqOff();
+	Mcu_IrqOff();
 	PL_SET_BKPT();
 	while (1)
 		;

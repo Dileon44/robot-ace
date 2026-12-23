@@ -20,11 +20,12 @@ extern "C" {
 
 #ifndef SYS_CRITICAL
 #if SYS_USE_BAREMETAL
-#include "platform.h"
-#define SYS_CRITICAL_ON()				Pl_IrqOff()	 // no nesting calls
-#define SYS_CRITICAL_OFF()				Pl_IrqOn()
-#define SYS_CRITICAL_ON_ISR()			Pl_IrqOff()
-#define SYS_CRITICAL_OFF_ISR(a)			Pl_IrqOn()
+void SysPort_IrqOff(void);
+void SysPort_IrqOn(void);
+#define SYS_CRITICAL_ON()				SysPort_IrqOff()	 // no nesting calls
+#define SYS_CRITICAL_OFF()				SysPort_IrqOn()
+#define SYS_CRITICAL_ON_ISR()			SysPort_IrqOff()
+#define SYS_CRITICAL_OFF_ISR(a)			SysPort_IrqOn()
 #define SYS_OS_IS_RUNNING()				(false)
 #elif SYS_USE_RTOS
 #include "def_rtos.h"

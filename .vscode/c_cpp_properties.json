@@ -12,12 +12,12 @@
             "${workspaceFolder}/boot",
             "${workspaceFolder}/boot/conf",
 
-            "${workspaceFolder}/bsp",
-            "${workspaceFolder}/bsp/encoder",
-            "${workspaceFolder}/bsp/encoder/as5600",
+            "${workspaceFolder}/drivers/common",
+            "${workspaceFolder}/drivers/encoder",
+            "${workspaceFolder}/drivers/as5600",
 
             "${workspaceFolder}/lib",
-            "${workspaceFolder}/lib/log",
+            "${workspaceFolder}/app/services/log",
             "${workspaceFolder}/lib/rand",
             "${workspaceFolder}/lib/ring_buff",
             "${workspaceFolder}/lib/ring_list",
@@ -32,18 +32,23 @@
     },
     "configurations": [
         {
-            "name": "m0r0c0",
+            "name": "b_g431b_esc1_r0c0",
             "compilerPath": "${config:compiler_path}",
             "includePath": [
                 "${allConfigIncludePath}",
-                "${workspaceFolder}/platform",
-                "${workspaceFolder}/platform/m0",
-                "${workspaceFolder}/platform/m0/c0",
-                "${workspaceFolder}/platform/m0/core",
-                "${workspaceFolder}/platform/m0/core/CMSIS",
-                "${workspaceFolder}/platform/m0/core/LL/inc",
-                "${workspaceFolder}/platform/m0/core/HAL/inc",
-                "${workspaceFolder}/platform/m0/core/HAL/inc/Legacy"
+                "${workspaceFolder}/boards/b_g431b_esc1",
+                "${workspaceFolder}/boards/b_g431b_esc1/hardware",
+                "${workspaceFolder}/boards/b_g431b_esc1/bsp",
+                "${workspaceFolder}/boards/b_g431b_esc1/variants/r0c0",
+                "${workspaceFolder}/mcu/stm32g4/common",
+                "${workspaceFolder}/mcu/stm32g4/g431",
+                "${workspaceFolder}/mcu/stm32g4/vendor/st",
+                "${workspaceFolder}/mcu/stm32g4/vendor/st/CMSIS",
+                "${workspaceFolder}/mcu/stm32g4/vendor/st/LL/inc",
+                "${workspaceFolder}/mcu/stm32g4/vendor/st/HAL/inc",
+                "${workspaceFolder}/mcu/stm32g4/vendor/st/HAL/inc/Legacy",
+                "${workspaceFolder}/app/ports",
+                "${workspaceFolder}/app/domain"
             ],
             "defines": [
                 "STM32G431xx",
@@ -53,7 +58,7 @@
                 "DEBUG_ENABLE=1"
             ],
             "cStandard": "c17",
-            "cppStandard": "c++17",
+            "cppStandard": "c++23",
             "intelliSenseMode": "linux-gcc-arm"
         }
     ],
