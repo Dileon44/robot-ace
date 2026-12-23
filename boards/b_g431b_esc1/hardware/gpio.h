@@ -15,6 +15,8 @@ void GPIO_Encoder_Init(void);
 void GPIO_Encoder_DeInit(void);
 void GPIO_Encoder_Dir_Set(bool clockwise);
 
+void GPIO_Pwm_Init(void);
+
 void GPIO_Mosfet_Init(void);
 void GPIO_Mosfet_DeInit(void);
 void GPIO_Mosfet_AllOff(void);

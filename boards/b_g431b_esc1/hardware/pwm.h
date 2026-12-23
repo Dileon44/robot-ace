@@ -1,0 +1,24 @@
+#ifndef __BOARD_PWM_H
+#define __BOARD_PWM_H
+
+#include "def_types.h"
+
+#ifdef __cplusplus
+extern "C" {
+#endif /* __cplusplus */
+
+RET_STATE_t BoardPwm_Init(u32 frequency_hz, u32 dead_time_ns);
+RET_STATE_t BoardPwm_SetFrequency(u32 frequency_hz);
+RET_STATE_t BoardPwm_SetDuty(float phase_u, float phase_v, float phase_w);
+RET_STATE_t BoardPwm_Enable(void);
+void        BoardPwm_ForceSafeOff(void);
+
+u32 BoardPwm_GetFrequencyHz(void);
+u32 BoardPwm_GetPeriodTicks(void);
+u32 BoardPwm_GetDeadTimeNs(void);
+
+#ifdef __cplusplus
+}
+#endif /* __cplusplus */
+
+#endif /* __BOARD_PWM_H */

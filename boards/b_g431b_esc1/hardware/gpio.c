@@ -97,6 +97,29 @@ void GPIO_Encoder_Dir_Set(bool clockwise) {
 	}
 }
 
+
+static void GPIO_PwmPinInit(GPIO_TypeDef* port, u32 pin, u32 alternate, u32 speed) {
+	LL_GPIO_InitTypeDef init;
+	LL_GPIO_StructInit(&init);
+	init.Pin        = pin;
+	init.Mode       = LL_GPIO_MODE_ALTERNATE;
+	init.Speed      = speed;
+	init.OutputType = LL_GPIO_OUTPUT_PUSHPULL;
+	init.Pull       = LL_GPIO_PULL_NO;
+	init.Alternate  = alternate;
+	LL_GPIO_Init(port, &init);
+}
+
+void GPIO_Pwm_Init(void) {
+	// PC13 is current-limited by the backup domain; keep its edge rate low.
+	GPIO_PwmPinInit(MOSFET_UH_PORT, MOSFET_UH_PIN, MOSFET_UH_AF, LL_GPIO_SPEED_FREQ_VERY_HIGH);
+	GPIO_PwmPinInit(MOSFET_UL_PORT, MOSFET_UL_PIN, MOSFET_UL_AF, LL_GPIO_SPEED_FREQ_LOW);
+	GPIO_PwmPinInit(MOSFET_VH_PORT, MOSFET_VH_PIN, MOSFET_VH_AF, LL_GPIO_SPEED_FREQ_VERY_HIGH);
+	GPIO_PwmPinInit(MOSFET_VL_PORT, MOSFET_VL_PIN, MOSFET_VL_AF, LL_GPIO_SPEED_FREQ_VERY_HIGH);
+	GPIO_PwmPinInit(MOSFET_WH_PORT, MOSFET_WH_PIN, MOSFET_WH_AF, LL_GPIO_SPEED_FREQ_VERY_HIGH);
+	GPIO_PwmPinInit(MOSFET_WL_PORT, MOSFET_WL_PIN, MOSFET_WL_AF, LL_GPIO_SPEED_FREQ_VERY_HIGH);
+}
+
 void GPIO_Mosfet_Init(void) {
 	// all gates are driven LOW before the pins leave the reset (floating input) state
 	GPIO_Mosfet_AllOff();

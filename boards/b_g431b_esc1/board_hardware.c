@@ -5,6 +5,7 @@
 #include "i2c.h"
 #include "opamp.h"
 #include "usart.h"
+#include "pwm.h"
 
 void BoardDebug_Init(u8* pTxBuff, u16 TxBuffLen, BoardDebug_TxClbk_t pTxClbk, u8* pRxBuff,
 				   u16 RxBuffLen, BoardDebug_RxClbk_t pRxClbk) {
@@ -157,6 +158,7 @@ void BoardGate_AllOff(void) {
 
 void Board_ForceSafeState(void) {
 	BoardGate_AllOff();
+	BoardPwm_ForceSafeOff();
 }
 
 void BoardGate_UHighSet(bool on) {

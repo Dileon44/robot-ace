@@ -16,7 +16,7 @@
 #endif /* HEALTH_CHECK */
 
 #ifndef CURR_SENS_TEST
-#define CURR_SENS_TEST 1
+#define CURR_SENS_TEST 0
 #endif /* CURR_SENS_TEST */
 
 /**
