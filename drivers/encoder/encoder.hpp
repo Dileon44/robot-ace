@@ -26,6 +26,7 @@ class IBus : public drivers::IModuleBus {
 	virtual RET_STATE_t Read(u8 regAddr, u8* pData, u16 len)        = 0;
 	virtual RET_STATE_t Write(u8 regAddr, const u8* pData, u16 len) = 0;
 	virtual void        SetDirection(bool clockwise)                = 0;
+	virtual void        DelayMs(u32 ms)                             = 0;
 	virtual u8          Address() const                             = 0;
 
   protected:

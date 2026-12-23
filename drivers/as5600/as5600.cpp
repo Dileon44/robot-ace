@@ -20,7 +20,7 @@ bool As5600::Init() {
 		return false;
 	}
 
-	PL_DELAY_MS(10);  // Delay for CONF to take effect
+	bus_.DelayMs(10);  // Delay for CONF to take effect
 
 	// Verify magnet detection
 	u8 status = 0;
@@ -46,11 +46,11 @@ bool As5600::DeInit() {
 // *this still has its exact type here, so the encoder's typed slot is filled
 // without any cast — that is the whole point of routing through this hook.
 void As5600::OnAttached() {
-	SetDriver(*this);
+	drivers::encoder::SetDriver(*this);
 }
 
 void As5600::OnDetached() {
-	ClearDriver();
+	drivers::encoder::ClearDriver();
 }
 
 u16 As5600::ReadReg12(u8 regAddr) {

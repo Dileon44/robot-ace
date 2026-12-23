@@ -1,5 +1,6 @@
 #include "as5600_bus.hpp"
 #include "board_hardware.h"
+#include "delay.h"
 
 namespace boards::b_g431b_esc1 {
 
@@ -23,6 +24,10 @@ RET_STATE_t As5600Bus::Write(u8 regAddr, const u8* pData, u16 len) {
 
 void As5600Bus::SetDirection(bool clockwise) {
 	BoardEncoder_SetDirection(clockwise);
+}
+
+void As5600Bus::DelayMs(u32 ms) {
+	Delay_WaitTime_MilliSec(ms);
 }
 
 /* Constant-initialized: no .init_array entry, nothing touches hardware before main() */

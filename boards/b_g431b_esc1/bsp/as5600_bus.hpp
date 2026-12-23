@@ -14,6 +14,7 @@ public:
 	RET_STATE_t Read(u8 regAddr, u8* pData, u16 len) override;
 	RET_STATE_t Write(u8 regAddr, const u8* pData, u16 len) override;
 	void        SetDirection(bool clockwise) override;
+	void        DelayMs(u32 ms) override;
 
 	u8 Address() const override {
 		return I2C_ADDR;

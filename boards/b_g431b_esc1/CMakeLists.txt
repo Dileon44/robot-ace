@@ -25,11 +25,8 @@ target_include_directories(app PRIVATE
 	${BOARD_VARIANT_DIR}
 	${CMAKE_SOURCE_DIR}/app
 	${CMAKE_SOURCE_DIR}/app/conf
-	${CMAKE_SOURCE_DIR}/drivers/common
-	${CMAKE_SOURCE_DIR}/drivers/encoder
-	${CMAKE_SOURCE_DIR}/drivers/as5600
 )
-target_link_libraries(app PRIVATE mcu_${FW_MCU} app_core)
+target_link_libraries(app PRIVATE mcu_${FW_MCU} app_core driver_as5600)
 target_link_options(app PRIVATE
 	-u _printf_float
 	-Wno-stringop-overread
