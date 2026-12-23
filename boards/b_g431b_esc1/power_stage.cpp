@@ -12,7 +12,8 @@ RET_STATE_t PowerStage::Init() {
 	BoardGate_AllOff();
 
 	const RET_STATE_t rs = BoardPwm_Init(variant::DefaultPwmFrequencyHz, variant::PwmDeadTimeNs,
-							  variant::PwmSampleOffsetNs);
+										 variant::PwmSampleOffsetNs,
+										 variant::PwmSampleGuardTicks);
 	if (rs != RET_STATE_SUCCESS) {
 		initialized_    = false;
 		dutyConfigured_ = false;
@@ -50,17 +51,20 @@ RET_STATE_t PowerStage::SetDuty(const app::domain::PhaseDuties& duties) {
 		return RET_STATE_ERROR;
 	}
 
-	const float in[3] = {duties.phaseU, duties.phaseV, duties.phaseW};
-	float       out[3] = {};
+	const float board_max = BoardPwm_GetMaxDutyFraction();
+	const float max_duty  = (board_max < variant::MaxDutyFraction) ? board_max
+																   : variant::MaxDutyFraction;
+	const float in[3]     = {duties.phaseU, duties.phaseV, duties.phaseW};
+	float       out[3]    = {};
 	for (u32 i = 0U; i < 3U; i++) {
 		if (std::isnan(in[i]) || std::isinf(in[i])) {
 			return RET_STATE_ERR_PARAM;
 		}
-		// High-side duty is bounded to keep bootstrap recharge time.
+		// High-side duty is bounded by bootstrap and low-side sampling window.
 		if (in[i] < 0.0f) {
 			out[i] = 0.0f;
-		} else if (in[i] > variant::MaxDutyFraction) {
-			out[i] = variant::MaxDutyFraction;
+		} else if (in[i] > max_duty) {
+			out[i] = max_duty;
 		} else {
 			out[i] = in[i];
 		}

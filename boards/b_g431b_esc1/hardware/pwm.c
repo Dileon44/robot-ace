@@ -15,6 +15,8 @@ static u32   PeriodTicks    = 0U;
 static u32   FrequencyHz    = 0U;
 static u32   DeadTimeNs     = 0U;
 static u32   SampleOffsetTicks = 0U;
+static u32   DeadTimeTicks = 0U;
+static u32   SampleGuardTicks = 0U;
 static float PhaseDuty[3]   = {0.5f, 0.5f, 0.5f};
 static bool  PwmInitialized = false;
 
@@ -111,7 +113,8 @@ static void Pwm_WritePeriodAndCompare(void) {
 	}
 }
 
-RET_STATE_t BoardPwm_Init(u32 frequency_hz, u32 dead_time_ns, u32 sample_offset_ns) {
+RET_STATE_t BoardPwm_Init(u32 frequency_hz, u32 dead_time_ns, u32 sample_offset_ns,
+						 u32 sample_guard_ticks) {
 	if (PwmInitialized) {
 		BoardPwm_ForceSafeOff();
 	}
@@ -134,6 +137,7 @@ RET_STATE_t BoardPwm_Init(u32 frequency_hz, u32 dead_time_ns, u32 sample_offset_
 	FrequencyHz      = actual_hz;
 	PeriodTicks      = arr;
 	DeadTimeNs       = dead_time_ns;
+	SampleGuardTicks = sample_guard_ticks;
 	SampleOffsetTicks = (u32)(((u64)sample_offset_ns * TimerClockHz + 999999999ULL) /
 							 1000000000ULL);
 	if (SampleOffsetTicks == 0U) {
@@ -174,7 +178,9 @@ RET_STATE_t BoardPwm_Init(u32 frequency_hz, u32 dead_time_ns, u32 sample_offset_
 	bdtr.OSSRState       = LL_TIM_OSSR_ENABLE;
 	bdtr.OSSIState       = LL_TIM_OSSI_ENABLE;
 	bdtr.LockLevel       = LL_TIM_LOCKLEVEL_OFF;
-	bdtr.DeadTime        = Pwm_EncodeDeadTime(TimerClockHz, DeadTimeNs);
+	const u8 dtg        = Pwm_EncodeDeadTime(TimerClockHz, DeadTimeNs);
+	DeadTimeTicks       = Pwm_DtgDurationTicks(dtg);
+	bdtr.DeadTime        = dtg;
 	bdtr.BreakState      = LL_TIM_BREAK_DISABLE;
 	bdtr.Break2State     = LL_TIM_BREAK2_DISABLE;
 	bdtr.AutomaticOutput = LL_TIM_AUTOMATICOUTPUT_DISABLE;
@@ -318,4 +324,16 @@ u32 BoardPwm_GetPeriodTicks(void) {
 
 u32 BoardPwm_GetDeadTimeNs(void) {
 	return DeadTimeNs;
+}
+
+float BoardPwm_GetMaxDutyFraction(void) {
+	if ((PeriodTicks == 0U) || !PwmInitialized) {
+		return 0.0f;
+	}
+	const u32 reserve = SampleOffsetTicks + DeadTimeTicks + SampleGuardTicks;
+	if (PeriodTicks <= reserve + 1U) {
+		return 0.0f;
+	}
+	const u32 max_compare = PeriodTicks - reserve;
+	return (float)max_compare / (float)PeriodTicks;
 }
