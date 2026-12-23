@@ -1,6 +1,6 @@
 #include "bsp.hpp"
-#include "module.hpp"
 #include "log.h"
+#include "module.hpp"
 
 #if BSP_CFG_USE_ENCODER
 #include "as5600.hpp"

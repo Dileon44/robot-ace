@@ -7,9 +7,9 @@
 #define DEBUG_QUICK_ENABLE 0
 
 #if DEBUG_QUICK_ENABLE
-#define DEBUG_ENABLE           1
-#define PANIC_CHECK_ENABLE     1
-#define ASSERT_CHECK_ENABLE    1
+#define DEBUG_ENABLE		1
+#define PANIC_CHECK_ENABLE	1
+#define ASSERT_CHECK_ENABLE 1
 #endif /* DEBUG_QUICK_ENABLE */
 //------------------------------------------------------------------------------
 

@@ -11,8 +11,8 @@ namespace app::ports {
  */
 class IAngleSensor {
   public:
-	virtual RET_STATE_t Init()                                  = 0;
-	virtual RET_STATE_t Read(app::domain::AngleSample& out)     = 0;
+	virtual RET_STATE_t Init()								= 0;
+	virtual RET_STATE_t Read(app::domain::AngleSample& out) = 0;
 
   protected:
 	~IAngleSensor() = default;

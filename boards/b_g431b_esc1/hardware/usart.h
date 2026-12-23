@@ -1,8 +1,8 @@
 #ifndef __USART_H
 #define __USART_H
 
-#include "main.h"
 #include "board_hardware.h"
+#include "main.h"
 
 #define USART_DEBUG_IRQ USART2_IRQn
 

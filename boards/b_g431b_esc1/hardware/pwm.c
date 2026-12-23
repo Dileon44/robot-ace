@@ -7,18 +7,18 @@
 
 #include <math.h>
 
-#define PWM_TIMER TIM1
+#define PWM_TIMER	TIM1
 #define PWM_MAX_ARR 0xFFFFU
 
-static u32   TimerClockHz   = 0U;
-static u32   PeriodTicks    = 0U;
-static u32   FrequencyHz    = 0U;
-static u32   DeadTimeNs     = 0U;
-static u32   SampleOffsetTicks = 0U;
-static u32   DeadTimeTicks = 0U;
-static u32   SampleGuardTicks = 0U;
-static float PhaseDuty[3]   = {0.5f, 0.5f, 0.5f};
-static bool  PwmInitialized = false;
+static u32 TimerClockHz		 = 0U;
+static u32 PeriodTicks		 = 0U;
+static u32 FrequencyHz		 = 0U;
+static u32 DeadTimeNs		 = 0U;
+static u32 SampleOffsetTicks = 0U;
+static u32 DeadTimeTicks	 = 0U;
+static u32 SampleGuardTicks	 = 0U;
+static float PhaseDuty[3]	 = {0.5f, 0.5f, 0.5f};
+static bool PwmInitialized	 = false;
 
 static u32 Pwm_TimerClockHz(void) {
 	const u32 apb2 = Mcu_ClockInfo.APB2;
@@ -54,8 +54,7 @@ static u8 Pwm_EncodeDeadTime(u32 timer_clock_hz, u32 dead_time_ns) {
 	return 0xFFU;
 }
 
-static bool Pwm_CalcPeriod(u32 timer_clock_hz, u32 frequency_hz, u32* arr_out,
-						   u32* actual_hz_out) {
+static bool Pwm_CalcPeriod(u32 timer_clock_hz, u32 frequency_hz, u32* arr_out, u32* actual_hz_out) {
 	if ((frequency_hz == 0U) || !arr_out || !actual_hz_out) {
 		return false;
 	}
@@ -67,8 +66,8 @@ static bool Pwm_CalcPeriod(u32 timer_clock_hz, u32 frequency_hz, u32* arr_out,
 		return false;
 	}
 
-	const u32 arr = (u32)arr64;
-	*arr_out       = arr;
+	const u32 arr  = (u32)arr64;
+	*arr_out	   = arr;
 	*actual_hz_out = timer_clock_hz / (2U * arr);
 	return true;
 }
@@ -81,7 +80,7 @@ static u32 Pwm_DutyToCompare(float duty, u32 arr) {
 		duty = 1.0f;
 	}
 	const float scaled = duty * (float)arr;
-	u32         ccr    = (u32)(scaled + 0.5f);
+	u32 ccr			   = (u32)(scaled + 0.5f);
 	if (ccr > arr) {
 		ccr = arr;
 	}
@@ -114,7 +113,7 @@ static void Pwm_WritePeriodAndCompare(void) {
 }
 
 RET_STATE_t BoardPwm_Init(u32 frequency_hz, u32 dead_time_ns, u32 sample_offset_ns,
-						 u32 sample_guard_ticks) {
+						  u32 sample_guard_ticks) {
 	if (PwmInitialized) {
 		BoardPwm_ForceSafeOff();
 	}
@@ -129,17 +128,17 @@ RET_STATE_t BoardPwm_Init(u32 frequency_hz, u32 dead_time_ns, u32 sample_offset_
 	}
 
 	u32 actual_hz = 0U;
-	u32 arr       = 0U;
+	u32 arr		  = 0U;
 	if (!Pwm_CalcPeriod(TimerClockHz, frequency_hz, &arr, &actual_hz)) {
 		return RET_STATE_ERR_PARAM;
 	}
 
-	FrequencyHz      = actual_hz;
-	PeriodTicks      = arr;
-	DeadTimeNs       = dead_time_ns;
+	FrequencyHz		 = actual_hz;
+	PeriodTicks		 = arr;
+	DeadTimeNs		 = dead_time_ns;
 	SampleGuardTicks = sample_guard_ticks;
-	SampleOffsetTicks = (u32)(((u64)sample_offset_ns * TimerClockHz + 999999999ULL) /
-							 1000000000ULL);
+	SampleOffsetTicks =
+		(u32)(((u64)sample_offset_ns * TimerClockHz + 999999999ULL) / 1000000000ULL);
 	if (SampleOffsetTicks == 0U) {
 		SampleOffsetTicks = 1U;
 	}
@@ -152,17 +151,17 @@ RET_STATE_t BoardPwm_Init(u32 frequency_hz, u32 dead_time_ns, u32 sample_offset_
 
 	LL_TIM_InitTypeDef time_base;
 	LL_TIM_StructInit(&time_base);
-	time_base.Prescaler         = 0U;
-	time_base.CounterMode       = LL_TIM_COUNTERMODE_CENTER_DOWN;
-	time_base.Autoreload        = PeriodTicks;
-	time_base.ClockDivision     = LL_TIM_CLOCKDIVISION_DIV1;
+	time_base.Prescaler			= 0U;
+	time_base.CounterMode		= LL_TIM_COUNTERMODE_CENTER_DOWN;
+	time_base.Autoreload		= PeriodTicks;
+	time_base.ClockDivision		= LL_TIM_CLOCKDIVISION_DIV1;
 	time_base.RepetitionCounter = 0U;
 	if (LL_TIM_Init(PWM_TIMER, &time_base) != SUCCESS) {
 		return RET_STATE_ERROR;
 	}
 	LL_TIM_EnableARRPreload(PWM_TIMER);
 
-	const u32 channels[3]   = {LL_TIM_CHANNEL_CH1, LL_TIM_CHANNEL_CH2, LL_TIM_CHANNEL_CH3};
+	const u32 channels[3]	= {LL_TIM_CHANNEL_CH1, LL_TIM_CHANNEL_CH2, LL_TIM_CHANNEL_CH3};
 	const u32 channels_n[3] = {LL_TIM_CHANNEL_CH1N, LL_TIM_CHANNEL_CH2N, LL_TIM_CHANNEL_CH3N};
 	for (u32 i = 0U; i < 3U; i++) {
 		LL_TIM_OC_SetMode(PWM_TIMER, channels[i], LL_TIM_OCMODE_FORCED_INACTIVE);
@@ -175,14 +174,14 @@ RET_STATE_t BoardPwm_Init(u32 frequency_hz, u32 dead_time_ns, u32 sample_offset_
 
 	LL_TIM_BDTR_InitTypeDef bdtr;
 	LL_TIM_BDTR_StructInit(&bdtr);
-	bdtr.OSSRState       = LL_TIM_OSSR_ENABLE;
-	bdtr.OSSIState       = LL_TIM_OSSI_ENABLE;
-	bdtr.LockLevel       = LL_TIM_LOCKLEVEL_OFF;
-	const u8 dtg        = Pwm_EncodeDeadTime(TimerClockHz, DeadTimeNs);
-	DeadTimeTicks       = Pwm_DtgDurationTicks(dtg);
-	bdtr.DeadTime        = dtg;
-	bdtr.BreakState      = LL_TIM_BREAK_DISABLE;
-	bdtr.Break2State     = LL_TIM_BREAK2_DISABLE;
+	bdtr.OSSRState		 = LL_TIM_OSSR_ENABLE;
+	bdtr.OSSIState		 = LL_TIM_OSSI_ENABLE;
+	bdtr.LockLevel		 = LL_TIM_LOCKLEVEL_OFF;
+	const u8 dtg		 = Pwm_EncodeDeadTime(TimerClockHz, DeadTimeNs);
+	DeadTimeTicks		 = Pwm_DtgDurationTicks(dtg);
+	bdtr.DeadTime		 = dtg;
+	bdtr.BreakState		 = LL_TIM_BREAK_DISABLE;
+	bdtr.Break2State	 = LL_TIM_BREAK2_DISABLE;
 	bdtr.AutomaticOutput = LL_TIM_AUTOMATICOUTPUT_DISABLE;
 	LL_TIM_BDTR_Init(PWM_TIMER, &bdtr);
 
@@ -192,10 +191,10 @@ RET_STATE_t BoardPwm_Init(u32 frequency_hz, u32 dead_time_ns, u32 sample_offset_
 	LL_TIM_OC_EnablePreload(PWM_TIMER, LL_TIM_CHANNEL_CH4);
 	LL_TIM_SetTriggerOutput2(PWM_TIMER, LL_TIM_TRGO2_OC4);
 
-	LL_TIM_CC_EnableChannel(PWM_TIMER, LL_TIM_CHANNEL_CH1 | LL_TIM_CHANNEL_CH2 |
-										 LL_TIM_CHANNEL_CH3);
-	LL_TIM_CC_DisableChannel(PWM_TIMER, LL_TIM_CHANNEL_CH1N | LL_TIM_CHANNEL_CH2N |
-										  LL_TIM_CHANNEL_CH3N);
+	LL_TIM_CC_EnableChannel(PWM_TIMER,
+							LL_TIM_CHANNEL_CH1 | LL_TIM_CHANNEL_CH2 | LL_TIM_CHANNEL_CH3);
+	LL_TIM_CC_DisableChannel(PWM_TIMER,
+							 LL_TIM_CHANNEL_CH1N | LL_TIM_CHANNEL_CH2N | LL_TIM_CHANNEL_CH3N);
 	// MOE stays enabled while phase outputs are forced inactive so that
 	// OC4REF/TRGO2 can trigger the ADC without any gate pulses.
 	LL_TIM_EnableAllOutputs(PWM_TIMER);
@@ -218,7 +217,7 @@ RET_STATE_t BoardPwm_SetFrequency(u32 frequency_hz) {
 	}
 
 	u32 actual_hz = 0U;
-	u32 arr       = 0U;
+	u32 arr		  = 0U;
 	if (!Pwm_CalcPeriod(TimerClockHz, frequency_hz, &arr, &actual_hz)) {
 		return RET_STATE_ERR_PARAM;
 	}
@@ -235,8 +234,7 @@ RET_STATE_t BoardPwm_SetDuty(float phase_u, float phase_v, float phase_w) {
 	}
 	const float duties[3] = {phase_u, phase_v, phase_w};
 	for (u32 i = 0U; i < 3U; i++) {
-		if (isnan(duties[i]) || isinf(duties[i]) || (duties[i] < 0.0f) ||
-			(duties[i] > 1.0f)) {
+		if (isnan(duties[i]) || isinf(duties[i]) || (duties[i] < 0.0f) || (duties[i] > 1.0f)) {
 			return RET_STATE_ERR_PARAM;
 		}
 		PhaseDuty[i] = duties[i];
@@ -265,8 +263,8 @@ RET_STATE_t BoardPwm_Enable(void) {
 	LL_TIM_GenerateEvent_COM(PWM_TIMER);
 
 	LL_TIM_CC_EnableChannel(PWM_TIMER, LL_TIM_CHANNEL_CH1 | LL_TIM_CHANNEL_CH2 |
-										 LL_TIM_CHANNEL_CH3 | LL_TIM_CHANNEL_CH1N |
-										 LL_TIM_CHANNEL_CH2N | LL_TIM_CHANNEL_CH3N);
+										   LL_TIM_CHANNEL_CH3 | LL_TIM_CHANNEL_CH1N |
+										   LL_TIM_CHANNEL_CH2N | LL_TIM_CHANNEL_CH3N);
 
 	LL_TIM_SetCounter(PWM_TIMER, 0U);
 	LL_TIM_GenerateEvent_UPDATE(PWM_TIMER);
@@ -287,10 +285,10 @@ void BoardPwm_DisableOutputs(void) {
 	LL_TIM_OC_SetMode(PWM_TIMER, LL_TIM_CHANNEL_CH1, LL_TIM_OCMODE_FORCED_INACTIVE);
 	LL_TIM_OC_SetMode(PWM_TIMER, LL_TIM_CHANNEL_CH2, LL_TIM_OCMODE_FORCED_INACTIVE);
 	LL_TIM_OC_SetMode(PWM_TIMER, LL_TIM_CHANNEL_CH3, LL_TIM_OCMODE_FORCED_INACTIVE);
-	LL_TIM_CC_EnableChannel(PWM_TIMER, LL_TIM_CHANNEL_CH1 | LL_TIM_CHANNEL_CH2 |
-										 LL_TIM_CHANNEL_CH3);
-	LL_TIM_CC_DisableChannel(PWM_TIMER, LL_TIM_CHANNEL_CH1N | LL_TIM_CHANNEL_CH2N |
-										  LL_TIM_CHANNEL_CH3N);
+	LL_TIM_CC_EnableChannel(PWM_TIMER,
+							LL_TIM_CHANNEL_CH1 | LL_TIM_CHANNEL_CH2 | LL_TIM_CHANNEL_CH3);
+	LL_TIM_CC_DisableChannel(PWM_TIMER,
+							 LL_TIM_CHANNEL_CH1N | LL_TIM_CHANNEL_CH2N | LL_TIM_CHANNEL_CH3N);
 	LL_TIM_GenerateEvent_COM(PWM_TIMER);
 	LL_TIM_EnableAllOutputs(PWM_TIMER);
 }
@@ -306,10 +304,10 @@ void BoardPwm_ForceSafeOff(void) {
 	LL_TIM_OC_SetMode(PWM_TIMER, LL_TIM_CHANNEL_CH1, LL_TIM_OCMODE_FORCED_INACTIVE);
 	LL_TIM_OC_SetMode(PWM_TIMER, LL_TIM_CHANNEL_CH2, LL_TIM_OCMODE_FORCED_INACTIVE);
 	LL_TIM_OC_SetMode(PWM_TIMER, LL_TIM_CHANNEL_CH3, LL_TIM_OCMODE_FORCED_INACTIVE);
-	LL_TIM_CC_EnableChannel(PWM_TIMER, LL_TIM_CHANNEL_CH1 | LL_TIM_CHANNEL_CH2 |
-										 LL_TIM_CHANNEL_CH3);
-	LL_TIM_CC_DisableChannel(PWM_TIMER, LL_TIM_CHANNEL_CH1N | LL_TIM_CHANNEL_CH2N |
-										  LL_TIM_CHANNEL_CH3N);
+	LL_TIM_CC_EnableChannel(PWM_TIMER,
+							LL_TIM_CHANNEL_CH1 | LL_TIM_CHANNEL_CH2 | LL_TIM_CHANNEL_CH3);
+	LL_TIM_CC_DisableChannel(PWM_TIMER,
+							 LL_TIM_CHANNEL_CH1N | LL_TIM_CHANNEL_CH2N | LL_TIM_CHANNEL_CH3N);
 	LL_TIM_GenerateEvent_COM(PWM_TIMER);
 	LL_TIM_DisableCounter(PWM_TIMER);
 }

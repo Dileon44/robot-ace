@@ -102,8 +102,8 @@ static bool I2C_Write_Common(I2C_TypeDef* pI2Cx, u8 devAddr, u8 reg, u8* pData, 
 	}
 
 	const u32 addr8 = (u32)devAddr << 1;
-	LL_I2C_HandleTransfer(pI2Cx, addr8, LL_I2C_ADDRSLAVE_7BIT, dataLen + 1U,
-						  LL_I2C_MODE_AUTOEND, LL_I2C_GENERATE_START_WRITE);
+	LL_I2C_HandleTransfer(pI2Cx, addr8, LL_I2C_ADDRSLAVE_7BIT, dataLen + 1U, LL_I2C_MODE_AUTOEND,
+						  LL_I2C_GENERATE_START_WRITE);
 
 	if (I2C_WaitFlagSet(pI2Cx, tmo, LL_I2C_IsActiveFlag_TXIS) != true) {
 		I2C_AbortTransfer(pI2Cx);

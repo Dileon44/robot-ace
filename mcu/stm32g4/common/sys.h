@@ -2,8 +2,8 @@
 #define __SYS_H
 
 #include "main.h"
-#include "mcu_platform.h"
 #include "mcu_ll.h"
+#include "mcu_platform.h"
 
 typedef enum {
 	SYS_RESET_FLAG_UNKNOWN = 0,

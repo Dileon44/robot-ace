@@ -9,9 +9,9 @@ bool As5600::Init() {
 
 	// Configure CONF for FOC: PM=NOM, HYST=OFF, SF=2x, FTH=6LSB, WD=OFF
 	u16 confValue = AS5600_CONF_FOC_VALUE;
-	u8  confBuf[2] = {
-		 static_cast<u8>((confValue >> 8) & 0x3Fu),
-		 static_cast<u8>(confValue & 0xFFu),
+	u8 confBuf[2] = {
+		static_cast<u8>((confValue >> 8) & 0x3Fu),
+		static_cast<u8>(confValue & 0xFFu),
 	};
 
 	RET_STATE_t rs = bus_.Write(AS5600_REG_CONF_H, confBuf, 2);
@@ -24,7 +24,7 @@ bool As5600::Init() {
 
 	// Verify magnet detection
 	u8 status = 0;
-	rs        = bus_.Read(AS5600_REG_STATUS, &status, 1);
+	rs		  = bus_.Read(AS5600_REG_STATUS, &status, 1);
 	if (rs != RET_STATE_SUCCESS) {
 		LOG_RAW_COLOR_NL(TERM_COLOR_RED, "AS5600: STATUS read failed");
 		return false;
@@ -54,8 +54,8 @@ void As5600::OnDetached() {
 }
 
 u16 As5600::ReadReg12(u8 regAddr) {
-	u8          buf[2] = {0};
-	RET_STATE_t rs     = bus_.Read(regAddr, buf, 2);
+	u8 buf[2]	   = {0};
+	RET_STATE_t rs = bus_.Read(regAddr, buf, 2);
 	if (rs != RET_STATE_SUCCESS) {
 		return 0;
 	}

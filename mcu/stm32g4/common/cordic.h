@@ -18,8 +18,7 @@ bool Mcu_Cordic_SetPrecisionCycles(u32 cycles);
 void Mcu_Cordic_SinCosQ31(s32 angle_over_pi_q31, s32 modulus_q31, s32* pSinQ31, s32* pCosQ31);
 
 // x_q31, y_q31 in Q1.31 [-1, 1). Results: atan2(y,x)/pi and sqrt(x^2+y^2), Q1.31.
-void Mcu_Cordic_Atan2ModulusQ31(s32 x_q31, s32 y_q31, s32* pAngleOverPiQ31,
-								s32* pModulusQ31);
+void Mcu_Cordic_Atan2ModulusQ31(s32 x_q31, s32 y_q31, s32* pAngleOverPiQ31, s32* pModulusQ31);
 
 #ifdef __cplusplus
 }

@@ -11,7 +11,7 @@
 
 namespace app::domain {
 
-inline constexpr float Pi                = 3.14159265358979323846f;
+inline constexpr float Pi				= 3.14159265358979323846f;
 inline constexpr float DegreesPerRadian = 180.0f / Pi;
 inline constexpr float RadiansPerDegree = Pi / 180.0f;
 
@@ -47,7 +47,7 @@ struct NormalizedAngle {
 
 struct AngleSample {
 	NormalizedAngle angle{};
-	bool            valid = false;
+	bool valid = false;
 
 	[[nodiscard]] float Radians() const {
 		return angle.Radians();
@@ -72,13 +72,13 @@ struct PhaseDuties {
 };
 
 struct BoardAnalogSample {
-	float busVoltage_V  = 0.0f;
+	float busVoltage_V	= 0.0f;
 	float temperature_C = 0.0f;
-	bool  valid         = false;
+	bool valid			= false;
 };
 
 struct BoardCapabilities {
-	bool hasAngleSensor     = false;
+	bool hasAngleSensor		  = false;
 	bool hasPhaseCurrentSense = false;
 };
 

@@ -11,7 +11,7 @@ namespace app::ports {
  */
 class IAnalogInputs {
   public:
-	virtual RET_STATE_t Init()                                  = 0;
+	virtual RET_STATE_t Init()									  = 0;
 	virtual RET_STATE_t Read(app::domain::BoardAnalogSample& out) = 0;
 
   protected:

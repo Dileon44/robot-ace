@@ -1,15 +1,15 @@
 #include "main.h"
 
 #include "app.h"
+#include "board_hardware.h"
 #include "bsp.hpp"
+#include "cordic_math.hpp"
 #include "curr_sens_test.hpp"
 #include "delay.h"
 #include "log_root.h"
 #include "ports/status_port.h"
 #include "ports/watchdog_port.h"
-#include "board_hardware.h"
 #include "power_stage.hpp"
-#include "cordic_math.hpp"
 #include "watchdog.h"
 
 constinit boards::b_g431b_esc1::PowerStage PowerStageDev{};

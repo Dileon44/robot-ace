@@ -1,8 +1,8 @@
 #ifndef __ENCODER_HPP
 #define __ENCODER_HPP
 
-#include "module.hpp"
 #include "def_types.h"
+#include "module.hpp"
 
 /* ============================================================================
  * Abstract encoder module
@@ -23,11 +23,11 @@ namespace drivers::encoder {
  * -------------------------------------------------------------------------- */
 class IBus : public drivers::IModuleBus {
   public:
-	virtual RET_STATE_t Read(u8 regAddr, u8* pData, u16 len)        = 0;
+	virtual RET_STATE_t Read(u8 regAddr, u8* pData, u16 len)		= 0;
 	virtual RET_STATE_t Write(u8 regAddr, const u8* pData, u16 len) = 0;
-	virtual void        SetDirection(bool clockwise)                = 0;
-	virtual void        DelayMs(u32 ms)                             = 0;
-	virtual u8          Address() const                             = 0;
+	virtual void SetDirection(bool clockwise)						= 0;
+	virtual void DelayMs(u32 ms)									= 0;
+	virtual u8 Address() const										= 0;
 
   protected:
 	~IBus() = default;
@@ -38,14 +38,14 @@ class IBus : public drivers::IModuleBus {
  * -------------------------------------------------------------------------- */
 class IDriver : public drivers::IModule {
   public:
-	virtual u16   GetRawAngle()                = 0;
-	virtual u16   GetAngle()                   = 0;
-	virtual float GetAngleDeg()                = 0;
-	virtual u8    GetStatus()                  = 0;
-	virtual bool  IsMagnetDetected()           = 0;
-	virtual u8    GetAGC()                     = 0;
-	virtual u16   GetMagnitude()               = 0;
-	virtual void  SetDirection(bool clockwise) = 0;
+	virtual u16 GetRawAngle()				  = 0;
+	virtual u16 GetAngle()					  = 0;
+	virtual float GetAngleDeg()				  = 0;
+	virtual u8 GetStatus()					  = 0;
+	virtual bool IsMagnetDetected()			  = 0;
+	virtual u8 GetAGC()						  = 0;
+	virtual u16 GetMagnitude()				  = 0;
+	virtual void SetDirection(bool clockwise) = 0;
 
   protected:
 	~IDriver() = default;
@@ -59,7 +59,7 @@ class IDriver : public drivers::IModule {
  * of the type-erased BSP module table.
  * -------------------------------------------------------------------------- */
 void SetDriver(IDriver& driver);  // internal: call only from IDriver::OnAttached()
-void ClearDriver();                // internal: call only from IDriver::OnDetached()
+void ClearDriver();				  // internal: call only from IDriver::OnDetached()
 
 bool IsAttached();
 
