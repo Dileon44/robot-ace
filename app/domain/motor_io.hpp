@@ -21,13 +21,40 @@ struct PhaseCurrents {
 	float phaseW_A = 0.0f;
 };
 
-struct AngleSample {
-	float radians = 0.0f;
-	bool  valid   = false;
+inline constexpr float RadiansPerQ31 = Pi / 2147483648.0f;
+inline constexpr float DegreesPerQ31 = 180.0f / 2147483648.0f;
 
-	// Derived view for diagnostics/UI; the canonical value is in radians (SI).
+/*
+ * Normalized angle: signed Q1.31 value of angle/pi in [-1, 1), i.e. [-pi, pi).
+ * A full 2*pi turn wraps modulo 2^32, so addition/multiplication by pole pairs
+ * naturally performs angle wrapping.
+ */
+struct NormalizedAngle {
+	s32 q31 = 0;
+
+	static constexpr NormalizedAngle FromQ31(s32 value) {
+		return {value};
+	}
+
+	[[nodiscard]] constexpr float Radians() const {
+		return static_cast<float>(q31) * RadiansPerQ31;
+	}
+
 	[[nodiscard]] constexpr float Degrees() const {
-		return radians * DegreesPerRadian;
+		return static_cast<float>(q31) * DegreesPerQ31;
+	}
+};
+
+struct AngleSample {
+	NormalizedAngle angle{};
+	bool            valid = false;
+
+	[[nodiscard]] float Radians() const {
+		return angle.Radians();
+	}
+
+	[[nodiscard]] float Degrees() const {
+		return angle.Degrees();
 	}
 };
 

@@ -1,6 +1,5 @@
 #include "cordic_math.hpp"
 #include "cordic.h"
-#include "domain/motor_io.hpp"
 
 #include <cmath>
 #include <limits>
@@ -29,18 +28,9 @@ float Q31ToFloat(s32 value) {
 	return static_cast<float>(value) * Q31Scale;
 }
 
-}  // namespace
-
-RET_STATE_t CordicMath::Init() {
-	Mcu_Cordic_Init();
-	return RET_STATE_SUCCESS;
-}
-
-app::math::SinCos CordicMath::SinCos(float radians) {
-	// CORDIC accepts theta/pi in [-1, 1]. Most FOC angles already lie in
-	// [-pi, pi] or [0, 2*pi); handle those with one cheap adjustment.
-	constexpr float Pi     = app::domain::Pi;
-	constexpr float TwoPi  = 2.0f * Pi;
+app::domain::NormalizedAngle AngleFromRadians(float radians) {
+	constexpr float Pi    = app::domain::Pi;
+	constexpr float TwoPi = 2.0f * Pi;
 	float wrapped = radians;
 	if (wrapped > Pi) {
 		wrapped -= TwoPi;
@@ -53,12 +43,25 @@ app::math::SinCos CordicMath::SinCos(float radians) {
 			wrapped = std::remainder(wrapped, TwoPi);
 		}
 	}
-	const s32 angle_q31 = FloatToQ31(wrapped / Pi);
+	return app::domain::NormalizedAngle::FromQ31(FloatToQ31(wrapped / Pi));
+}
 
+}  // namespace
+
+RET_STATE_t CordicMath::Init() {
+	Mcu_Cordic_Init();
+	return RET_STATE_SUCCESS;
+}
+
+app::math::SinCos CordicMath::SinCos(app::domain::NormalizedAngle angle) {
 	s32 sin_q31 = 0;
 	s32 cos_q31 = 0;
-	Mcu_Cordic_SinCosQ31(angle_q31, std::numeric_limits<s32>::max(), &sin_q31, &cos_q31);
+	Mcu_Cordic_SinCosQ31(angle.q31, std::numeric_limits<s32>::max(), &sin_q31, &cos_q31);
 	return {Q31ToFloat(sin_q31), Q31ToFloat(cos_q31)};
+}
+
+app::math::SinCos CordicMath::SinCos(float radians) {
+	return CordicMath::SinCos(AngleFromRadians(radians));
 }
 
 app::math::Polar CordicMath::Atan2Modulus(float y, float x) {

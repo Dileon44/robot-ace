@@ -1,6 +1,8 @@
 #ifndef __APP_MATH_TRIG_HPP
 #define __APP_MATH_TRIG_HPP
 
+#include "domain/motor_io.hpp"
+
 #include <cmath>
 #include <concepts>
 #include <type_traits>
@@ -27,6 +29,10 @@ class FloatMath {
 		return {std::sin(radians), std::cos(radians)};
 	}
 
+	static app::math::SinCos SinCos(app::domain::NormalizedAngle angle) {
+		return app::math::FloatMath::SinCos(angle.Radians());
+	}
+
 	static Polar Atan2Modulus(float y, float x) {
 		return {std::atan2(y, x), std::sqrt(x * x + y * y)};
 	}
@@ -42,7 +48,9 @@ class FloatMath {
  * root. No virtual calls are needed on the FOC path.
  */
 template <class M>
-concept TrigBackend = requires(float radians, float y, float x) {
+concept TrigBackend = requires(app::domain::NormalizedAngle angle, float radians, float y,
+							   float x) {
+	{ M::SinCos(angle) } -> std::same_as<SinCos>;
 	{ M::SinCos(radians) } -> std::same_as<SinCos>;
 	{ M::Atan2Modulus(y, x) } -> std::same_as<Polar>;
 	{ M::Atan2(y, x) } -> std::same_as<float>;

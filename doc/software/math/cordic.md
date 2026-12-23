@@ -5,22 +5,64 @@
 CORDIC используется как аппаратный backend тригонометрии для быстрых вычислений
 FOC: `sin/cos` и `atan2 + modulus`. Приложение не знает о периферии CORDIC.
 
+## Нормированный угол
+
+Канонический угол для быстрых вычислений — `app::domain::NormalizedAngle`:
+signed Q1.31 значение `angle/pi` в диапазоне `[-1, 1)`, то есть `[-pi, pi)`.
+
+Полный оборот `2*pi` заворачивается по модулю `2^32`, поэтому:
+
+- сложение с калибровочным смещением — обычное сложение;
+- умножение на число пар полюсов — умножение с переполнением;
+- вход CORDIC получается без преобразований:
+
+```cpp
+s32 angle_q31 = electricalAngle.q31;
+```
+
+AS5600 имеет 12-битный угол; он размещается в старших разрядах Q1.31:
+
+```cpp
+u16 raw = sensor->GetRawAngle();
+NormalizedAngle angle = NormalizedAngle::FromQ31(
+    static_cast<s32>(static_cast<u32>(raw) << 20U));
+```
+
+Радианы и градусы остаются удобными представлениями:
+
+```cpp
+float rad = angle.Radians();
+float deg = angle.Degrees();
+```
+
 ## Уровни API
 
 ### 1. MCU-драйвер
 
-`mcu/stm32g4/common/cordic.h` — низкоуровневый C-интерфейс в Q1.31:
+`mcu/stm32g4/common/cordic.h` — C-интерфейс в Q1.31:
 
 - `Mcu_Cordic_Init()`;
 - `Mcu_Cordic_SetPrecisionCycles(cycles)`;
 - `Mcu_Cordic_SinCosQ31(angle/pi, modulus, &sin, &cos)`;
 - `Mcu_Cordic_Atan2ModulusQ31(x, y, &angle/pi, &modulus)`.
 
+Драйвер **переписывает `CORDIC_CSR` перед каждым вызовом**. Это оставлено
+намеренно: приложению и будущим функциям удобно переключать `sin/cos`,
+`atan2/modulus` и точность без отдельного состояния инициализации CSR.
+
 ### 2. Backend платы
 
-`boards/b_g431b_esc1/cordic_math.hpp` — `boards::b_g431b_esc1::CordicMath`.
-Он переводит физические радианы и произвольные `x/y` в Q1.31, вызывает CORDIC
-и возвращает float-структуры.
+`boards/b_g431b_esc1/cordic_math.hpp` — `CordicMath`:
+
+```cpp
+CordicMath::SinCos(NormalizedAngle angle); // прямой Q31-путь
+CordicMath::SinCos(float radians);         // удобный float-путь
+CordicMath::Atan2Modulus(y, x);
+CordicMath::Atan2(y, x);
+```
+
+Для `SinCos(NormalizedAngle)` нет `remainder`, деления на π и float → Q31:
+угол сразу передаётся в CORDIC.
 
 ### 3. Контракт приложения
 
@@ -30,15 +72,11 @@ FOC: `sin/cos` и `atan2 + modulus`. Приложение не знает о п�
 namespace app::math {
 struct SinCos { float sine; float cosine; };
 struct Polar { float angle_rad; float magnitude; };
-
-class FloatMath { /* программный/reference backend */ };
+class FloatMath { /* reference backend */ };
 
 template <class M>
-concept TrigBackend = requires(float radians, float y, float x) {
-    { M::SinCos(radians) } -> std::same_as<SinCos>;
-    { M::Atan2Modulus(y, x) } -> std::same_as<Polar>;
-    { M::Atan2(y, x) } -> std::same_as<float>;
-};
+concept TrigBackend = /* SinCos(NormalizedAngle), SinCos(float),
+                         Atan2Modulus, Atan2 */;
 }
 ```
 
@@ -47,61 +85,48 @@ concept TrigBackend = requires(float radians, float y, float x) {
 ```cpp
 template <app::math::TrigBackend Math>
 class MotorCore {
-    // ...
-    auto sc = Math::SinCos(electrical_angle);
+    auto sc = Math::SinCos(electricalAngle);
 };
-
-// composition root платы:
-using BoardMath = boards::b_g431b_esc1::CordicMath;
-MotorCore<BoardMath> motor;
 ```
 
-Это даёт:
+В composition root платы выбирается `boards::b_g431b_esc1::CordicMath`.
+`CordicMath::Init()` вызывается один раз после `Mcu_Init()`.
 
-- приложение не включает `cordic.h`/`cordic_math.hpp`;
-- нет виртуальных вызовов на пути FOC;
-- `FloatMath` используется на хосте и как эталон для тестов;
-- плата выбирает backend в composition root.
+## Результаты измерений после перехода на Q1.31-угол
 
-Инициализация выполняется один раз в строке запуска платы:
-`CordicMath::Init()` после `Mcu_Init()`.
+Условия: STM32G431, 170 МГц, сборка `dev -Og`, DWT CYCCNT, 2000 итераций,
+точность CORDIC 6 циклов.
 
-## Принятые настройки
+Проверка точности: 4096 значений Q1.31 на полном диапазоне против `FloatMath`.
 
-- точность по умолчанию: 6 циклов (24 итерации);
-- вход `sin/cos`: угол, делённый на π, Q1.31;
-- вход `atan2/modulus`: `x,y` нормируются в диапазон ≤ 0.5 по максимуму,
-  чтобы не насыщать Q1.31; результат модуля масштабируется обратно;
-- результат `sin/cos` читается как RES1=sin, RES2=cos.
+| Показатель | Значение |
+|---|---:|
+| max ошибка sin | 1.61e-6 |
+| max ошибка cos | 1.55e-6 |
+| CORDIC raw Q1.31 с переписыванием CSR | 78 тактов |
+| CORDIC raw Q1.31 без переписывания CSR (CSR настроен один раз) | 29 тактов |
+| Вклад переписывания CSR | 49 тактов, 62% от raw-вызова с CSR |
+| `CordicMath::SinCos(NormalizedAngle)` полностью | 128 тактов |
+| `FloatMath::SinCos(NormalizedAngle)` | 187 тактов |
 
-## Результаты измерений на B-G431B-ESC1
-
-Условия: STM32G431, SYSCLK/HCLK 170/85 МГц, TIM1 clock 85 МГц,
-сборка `dev -Og`, вывод через отладочный USART.
-
-Проверялось:
-
-- `SinCos`: 4096 углов на диапазоне `[-2π, 2π]` против `FloatMath`;
-- `Atan2Modulus`: 1024 угла × 5 радиусов (`0.01 ... 100`) против `FloatMath`;
-- такты: DWT CYCCNT, 2000 итераций, прерывания на время замера выключены.
-
-| CORDIC cycles | max sin error | max cos error | max atan error, rad | max modulus rel. error | Cordic SinCos, cycles | Float SinCos, cycles | Cordic Atan2+Mod, cycles | Float Atan2+Mod, cycles |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| 4 | 3.05e-5 | 3.07e-5 | 3.12e-5 | 1.68e-6 | 188 | 334 | 246 | 256 |
-| 6 | 1.61e-6 | 1.67e-6 | 2.26e-6 | 2.62e-6 | 190 | 334 | 248 | 256 |
-
-Сырые строки лога:
+Сырая строка лога:
 
 ```text
-CORDIC p=4 sin=0.00003054 cos=0.00003072 ang=0.00003123 mag=0.00000168 cyc_sc=188 cyc_fsc=334 cyc_atan=246 cyc_fatan=256
-CORDIC p=6 sin=0.00000161 cos=0.00000167 ang=0.00000226 mag=0.00000262 cyc_sc=190 cyc_fsc=334 cyc_atan=248 cyc_fatan=256
+NORMQ sin=0.00000161 cos=0.00000155 cfg=78 nocfg=29 api=128 flt=187 cfg_pct=62
 ```
 
 Вывод:
 
-- 6 циклов даёт ошибку порядка `2e-6`, этого достаточно для FOC float-вычислений;
-- `SinCos` через CORDIC экономит около 144 тактов на вызов (~43%) относительно float-варианта;
-- `Atan2Modulus` через CORDIC почти не даёт выигрыша: обёртка тратит такты на
-  нормализацию и деление, а программный `atan2 + sqrt` на M4F уже эффективен;
-- CORDIC разумно использовать прежде всего для `SinCos` в контуре Парка/обратного
-  Парка; `atan2` оставить на float, пока профилирование не потребует иного.
+- переписывание CSR заметно на фоне самого CORDIC (29 → 78 тактов), но полный
+  вызов `CordicMath::SinCos(NormalizedAngle)` всё равно быстрее float-варианта
+  (128 против 187 тактов) и оставляет гибкость переключения функций CORDIC;
+- если в будущем профилирование покажет нехватку тактов, можно добавить
+  zero-overhead режим с настройкой CSR один раз, не меняя API приложения;
+- 29 тактов без CSR — ориентир для оптимизированного горячего пути.
+
+## Более ранние измерения (до нормализации угла)
+
+До перехода на `NormalizedAngle` универсальная обёртка с нормализацией float
+и переписыванием CSR давала около 190 тактов на `SinCos` при 6 циклах точности
+против 334 тактов у float-варианта. Переход на Q1.31 убрал из горячего пути
+`remainder`, деление и преобразование float → Q31.
