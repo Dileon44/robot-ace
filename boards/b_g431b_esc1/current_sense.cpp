@@ -89,7 +89,6 @@ bool CurrentSense::SampleRaw() {
 	if (!initialized_) {
 		return false;
 	}
-	BoardCurrentSense_StartConversion();
 	return WaitForSample();
 }
 

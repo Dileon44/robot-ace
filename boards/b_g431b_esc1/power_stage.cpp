@@ -11,7 +11,8 @@ RET_STATE_t PowerStage::Init() {
 	BoardGate_Init();
 	BoardGate_AllOff();
 
-	const RET_STATE_t rs = BoardPwm_Init(variant::DefaultPwmFrequencyHz, variant::PwmDeadTimeNs);
+	const RET_STATE_t rs = BoardPwm_Init(variant::DefaultPwmFrequencyHz, variant::PwmDeadTimeNs,
+							  variant::PwmSampleOffsetNs);
 	if (rs != RET_STATE_SUCCESS) {
 		initialized_    = false;
 		dutyConfigured_ = false;
@@ -40,7 +41,7 @@ RET_STATE_t PowerStage::Enable() {
 }
 
 void PowerStage::Disable() {
-	Board_ForceSafeState();
+	BoardPwm_DisableOutputs();
 	enabled_ = false;
 }
 
