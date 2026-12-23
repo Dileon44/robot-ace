@@ -8,6 +8,5 @@
 
 bool ADC_CurrSens_Init(BoardCurrentSense_Clbk_t pConvDoneClbk);
 bool ADC_CurrSens_DeInit(void);
-void ADC_CurrSens_StartConv(void);
 
 #endif /* __ADC_H */

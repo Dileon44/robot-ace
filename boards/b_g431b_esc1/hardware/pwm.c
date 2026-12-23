@@ -14,6 +14,9 @@ static u32   TimerClockHz   = 0U;
 static u32   PeriodTicks    = 0U;
 static u32   FrequencyHz    = 0U;
 static u32   DeadTimeNs     = 0U;
+static u32   SampleOffsetTicks = 0U;
+static u32   DeadTimeTicks = 0U;
+static u32   SampleGuardTicks = 0U;
 static float PhaseDuty[3]   = {0.5f, 0.5f, 0.5f};
 static bool  PwmInitialized = false;
 
@@ -91,10 +94,18 @@ static void Pwm_WriteComparePreload(void) {
 	LL_TIM_OC_SetCompareCH3(PWM_TIMER, Pwm_DutyToCompare(PhaseDuty[2], PeriodTicks));
 }
 
+static u32 Pwm_SampleCompareValue(void) {
+	if (PeriodTicks <= (SampleOffsetTicks + 1U)) {
+		return 1U;
+	}
+	return PeriodTicks - SampleOffsetTicks;
+}
+
 static void Pwm_WritePeriodAndCompare(void) {
 	LL_TIM_DisableUpdateEvent(PWM_TIMER);
 	LL_TIM_SetAutoReload(PWM_TIMER, PeriodTicks);
 	Pwm_WriteComparePreload();
+	LL_TIM_OC_SetCompareCH4(PWM_TIMER, Pwm_SampleCompareValue());
 	LL_TIM_EnableUpdateEvent(PWM_TIMER);
 
 	if (!LL_TIM_IsEnabledCounter(PWM_TIMER)) {
@@ -102,7 +113,8 @@ static void Pwm_WritePeriodAndCompare(void) {
 	}
 }
 
-RET_STATE_t BoardPwm_Init(u32 frequency_hz, u32 dead_time_ns) {
+RET_STATE_t BoardPwm_Init(u32 frequency_hz, u32 dead_time_ns, u32 sample_offset_ns,
+						 u32 sample_guard_ticks) {
 	if (PwmInitialized) {
 		BoardPwm_ForceSafeOff();
 	}
@@ -112,7 +124,7 @@ RET_STATE_t BoardPwm_Init(u32 frequency_hz, u32 dead_time_ns) {
 	BoardGate_AllOff();
 
 	TimerClockHz = Pwm_TimerClockHz();
-	if ((TimerClockHz == 0U) || (dead_time_ns == 0U)) {
+	if ((TimerClockHz == 0U) || (dead_time_ns == 0U) || (sample_offset_ns == 0U)) {
 		return RET_STATE_ERR_PARAM;
 	}
 
@@ -122,9 +134,15 @@ RET_STATE_t BoardPwm_Init(u32 frequency_hz, u32 dead_time_ns) {
 		return RET_STATE_ERR_PARAM;
 	}
 
-	FrequencyHz = actual_hz;
-	PeriodTicks = arr;
-	DeadTimeNs  = dead_time_ns;
+	FrequencyHz      = actual_hz;
+	PeriodTicks      = arr;
+	DeadTimeNs       = dead_time_ns;
+	SampleGuardTicks = sample_guard_ticks;
+	SampleOffsetTicks = (u32)(((u64)sample_offset_ns * TimerClockHz + 999999999ULL) /
+							 1000000000ULL);
+	if (SampleOffsetTicks == 0U) {
+		SampleOffsetTicks = 1U;
+	}
 	PhaseDuty[0] = 0.5f;
 	PhaseDuty[1] = 0.5f;
 	PhaseDuty[2] = 0.5f;
@@ -160,23 +178,35 @@ RET_STATE_t BoardPwm_Init(u32 frequency_hz, u32 dead_time_ns) {
 	bdtr.OSSRState       = LL_TIM_OSSR_ENABLE;
 	bdtr.OSSIState       = LL_TIM_OSSI_ENABLE;
 	bdtr.LockLevel       = LL_TIM_LOCKLEVEL_OFF;
-	bdtr.DeadTime        = Pwm_EncodeDeadTime(TimerClockHz, DeadTimeNs);
+	const u8 dtg        = Pwm_EncodeDeadTime(TimerClockHz, DeadTimeNs);
+	DeadTimeTicks       = Pwm_DtgDurationTicks(dtg);
+	bdtr.DeadTime        = dtg;
 	bdtr.BreakState      = LL_TIM_BREAK_DISABLE;
 	bdtr.Break2State     = LL_TIM_BREAK2_DISABLE;
 	bdtr.AutomaticOutput = LL_TIM_AUTOMATICOUTPUT_DISABLE;
 	LL_TIM_BDTR_Init(PWM_TIMER, &bdtr);
 
 	// Keep the main outputs forced low and disable complementary outputs while idle.
+	// CH4 has no output pin; its OC4REF drives TRGO2 for the ADC trigger.
+	LL_TIM_OC_SetMode(PWM_TIMER, LL_TIM_CHANNEL_CH4, LL_TIM_OCMODE_PWM1);
+	LL_TIM_OC_EnablePreload(PWM_TIMER, LL_TIM_CHANNEL_CH4);
+	LL_TIM_SetTriggerOutput2(PWM_TIMER, LL_TIM_TRGO2_OC4);
+
 	LL_TIM_CC_EnableChannel(PWM_TIMER, LL_TIM_CHANNEL_CH1 | LL_TIM_CHANNEL_CH2 |
 										 LL_TIM_CHANNEL_CH3);
 	LL_TIM_CC_DisableChannel(PWM_TIMER, LL_TIM_CHANNEL_CH1N | LL_TIM_CHANNEL_CH2N |
 										  LL_TIM_CHANNEL_CH3N);
-	LL_TIM_DisableAllOutputs(PWM_TIMER);
-	LL_TIM_DisableCounter(PWM_TIMER);
+	// MOE stays enabled while phase outputs are forced inactive so that
+	// OC4REF/TRGO2 can trigger the ADC without any gate pulses.
+	LL_TIM_EnableAllOutputs(PWM_TIMER);
 	Pwm_WritePeriodAndCompare();
 
 	// Only now switch pins to TIM1 alternate functions; outputs are forced low.
 	GPIO_Pwm_Init();
+
+	// Keep the counter running with all outputs forced off so the ADC trigger
+	// and current calibration can work while the power stage is disabled.
+	LL_TIM_EnableCounter(PWM_TIMER);
 
 	PwmInitialized = true;
 	return RET_STATE_SUCCESS;
@@ -245,12 +275,33 @@ RET_STATE_t BoardPwm_Enable(void) {
 	return RET_STATE_SUCCESS;
 }
 
+void BoardPwm_DisableOutputs(void) {
+	if (!PwmInitialized) {
+		return;
+	}
+
+	// Cut outputs first (idle low via OSSI), then force both outputs of every
+	// leg inactive. Re-enable MOE only while all outputs are forced inactive so
+	// the counter/ADC trigger remains available without gate pulses.
+	LL_TIM_DisableAllOutputs(PWM_TIMER);
+	LL_TIM_OC_SetMode(PWM_TIMER, LL_TIM_CHANNEL_CH1, LL_TIM_OCMODE_FORCED_INACTIVE);
+	LL_TIM_OC_SetMode(PWM_TIMER, LL_TIM_CHANNEL_CH2, LL_TIM_OCMODE_FORCED_INACTIVE);
+	LL_TIM_OC_SetMode(PWM_TIMER, LL_TIM_CHANNEL_CH3, LL_TIM_OCMODE_FORCED_INACTIVE);
+	LL_TIM_CC_EnableChannel(PWM_TIMER, LL_TIM_CHANNEL_CH1 | LL_TIM_CHANNEL_CH2 |
+										 LL_TIM_CHANNEL_CH3);
+	LL_TIM_CC_DisableChannel(PWM_TIMER, LL_TIM_CHANNEL_CH1N | LL_TIM_CHANNEL_CH2N |
+										  LL_TIM_CHANNEL_CH3N);
+	LL_TIM_GenerateEvent_COM(PWM_TIMER);
+	LL_TIM_EnableAllOutputs(PWM_TIMER);
+}
+
 void BoardPwm_ForceSafeOff(void) {
 	if (!PwmInitialized) {
 		return;
 	}
 
-	// Cut outputs immediately, then force both outputs of every leg inactive.
+	// Cut outputs immediately, force both outputs of every leg inactive and
+	// stop the timer completely for a fault-safe state.
 	LL_TIM_DisableAllOutputs(PWM_TIMER);
 	LL_TIM_OC_SetMode(PWM_TIMER, LL_TIM_CHANNEL_CH1, LL_TIM_OCMODE_FORCED_INACTIVE);
 	LL_TIM_OC_SetMode(PWM_TIMER, LL_TIM_CHANNEL_CH2, LL_TIM_OCMODE_FORCED_INACTIVE);
@@ -273,4 +324,16 @@ u32 BoardPwm_GetPeriodTicks(void) {
 
 u32 BoardPwm_GetDeadTimeNs(void) {
 	return DeadTimeNs;
+}
+
+float BoardPwm_GetMaxDutyFraction(void) {
+	if ((PeriodTicks == 0U) || !PwmInitialized) {
+		return 0.0f;
+	}
+	const u32 reserve = SampleOffsetTicks + DeadTimeTicks + SampleGuardTicks;
+	if (PeriodTicks <= reserve + 1U) {
+		return 0.0f;
+	}
+	const u32 max_compare = PeriodTicks - reserve;
+	return (float)max_compare / (float)PeriodTicks;
 }

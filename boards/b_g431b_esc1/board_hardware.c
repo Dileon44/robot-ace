@@ -112,12 +112,6 @@ bool BoardCurrentSense_DeInit(void) {
 	return rs;
 }
 
-void BoardCurrentSense_StartConversion(void) {
-	if (Mcu_InitState.Adc) {
-		ADC_CurrSens_StartConv();
-	}
-}
-
 bool BoardEncoder_Init(void) {
 	GPIO_Encoder_Init();
 	Mcu_InitState.I2cSensor = I2C_Sensor_Init();

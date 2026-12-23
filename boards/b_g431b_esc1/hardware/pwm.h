@@ -7,15 +7,18 @@
 extern "C" {
 #endif /* __cplusplus */
 
-RET_STATE_t BoardPwm_Init(u32 frequency_hz, u32 dead_time_ns);
+RET_STATE_t BoardPwm_Init(u32 frequency_hz, u32 dead_time_ns, u32 sample_offset_ns,
+						 u32 sample_guard_ticks);
 RET_STATE_t BoardPwm_SetFrequency(u32 frequency_hz);
 RET_STATE_t BoardPwm_SetDuty(float phase_u, float phase_v, float phase_w);
 RET_STATE_t BoardPwm_Enable(void);
+void        BoardPwm_DisableOutputs(void);
 void        BoardPwm_ForceSafeOff(void);
 
 u32 BoardPwm_GetFrequencyHz(void);
 u32 BoardPwm_GetPeriodTicks(void);
-u32 BoardPwm_GetDeadTimeNs(void);
+u32   BoardPwm_GetDeadTimeNs(void);
+float BoardPwm_GetMaxDutyFraction(void);
 
 #ifdef __cplusplus
 }

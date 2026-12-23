@@ -13,8 +13,15 @@ inline constexpr u32 MaxPwmFrequencyHz     = 40000U;
 // L6387ED gate-drive interlock plus timer deadtime; validated on the board.
 inline constexpr u32 PwmDeadTimeNs = 500U;
 
-// High-side bootstrap needs low-side on-time to recharge the bootstrap capacitor.
+// VESC default is 0.95; high frequencies get a lower dynamic cap in pwm.c
+// to preserve deadtime + shunt-sampling window.
 inline constexpr float MaxDutyFraction = 0.95f;
+
+// ADC current-sampling trigger point before the PWM top (low-side zero vector).
+inline constexpr u32 PwmSampleOffsetNs = 500U;
+
+// Extra timer ticks kept between low-side turn-on and the ADC trigger.
+inline constexpr u32 PwmSampleGuardTicks = 20U;
 
 }  // namespace boards::b_g431b_esc1::variant
 

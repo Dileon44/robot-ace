@@ -43,7 +43,6 @@ void BoardLed_Toggle(void);
 
 bool BoardCurrentSense_Init(BoardCurrentSense_Clbk_t pConvDoneClbk);
 bool BoardCurrentSense_DeInit(void);
-void BoardCurrentSense_StartConversion(void);
 
 bool BoardEncoder_Init(void);
 bool BoardEncoder_DeInit(void);

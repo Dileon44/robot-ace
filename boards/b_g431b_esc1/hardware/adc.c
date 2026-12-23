@@ -50,7 +50,7 @@ static bool ADC_PowerUp(ADC_TypeDef* pAdc) {
 static bool ADC_InjSeqInit(ADC_TypeDef* pAdc, u32 seqLen) {
 	LL_ADC_INJ_InitTypeDef ADC_InjInitStruct;
 	LL_ADC_INJ_StructInit(&ADC_InjInitStruct);
-	ADC_InjInitStruct.TriggerSource	= LL_ADC_INJ_TRIG_SOFTWARE;
+	ADC_InjInitStruct.TriggerSource	= LL_ADC_INJ_TRIG_EXT_TIM1_TRGO2;
 	ADC_InjInitStruct.SequencerLength  = seqLen;
 	ADC_InjInitStruct.SequencerDiscont = LL_ADC_INJ_SEQ_DISCONT_DISABLE;
 	ADC_InjInitStruct.TrigAuto		   = LL_ADC_INJ_TRIG_INDEPENDENT;
@@ -133,11 +133,20 @@ bool ADC_CurrSens_Init(BoardCurrentSense_Clbk_t pConvDoneClbk) {
 	ADC_Calibrate(ADC_1);
 	ADC_Calibrate(ADC_2);
 
+	// TRGO2/OC4REF falling edge selects one sample point per center-aligned period.
+	LL_ADC_INJ_SetTriggerEdge(ADC_1, LL_ADC_INJ_TRIG_EXT_FALLING);
+	LL_ADC_INJ_SetTriggerEdge(ADC_2, LL_ADC_INJ_TRIG_EXT_FALLING);
+
 	LL_ADC_ClearFlag_JEOS(ADC_1);
 	LL_ADC_ClearFlag_JEOS(ADC_2);
 	LL_ADC_EnableIT_JEOS(ADC_2);
 
 	Sys_NVIC_SetPrioEnable(ADC_IRQ, NVIC_IRQ_PRIO_ADC_CURR_SENS);
+
+	// Arm injected sequences for hardware triggers. JADSTART remains set in
+	// external-trigger mode, so every TIM1 TRGO2 edge starts a new conversion.
+	LL_ADC_INJ_StartConversion(ADC_1);
+	LL_ADC_INJ_StartConversion(ADC_2);
 
 	return true;
 }
@@ -172,12 +181,6 @@ bool ADC_CurrSens_DeInit(void) {
 	ADC_CurrSens_ConvDoneClbk = NULL;
 
 	return rs;
-}
-
-void ADC_CurrSens_StartConv(void) {
-	// ADC1 has one rank and is started first, so it finishes before ADC2 JEOS.
-	LL_ADC_INJ_StartConversion(ADC_1);
-	LL_ADC_INJ_StartConversion(ADC_2);
 }
 
 void ADC_IRQ_HDL(void) {
