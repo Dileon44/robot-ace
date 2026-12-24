@@ -108,7 +108,9 @@ PowerStage::Status PowerStage::GetStatus() const {
 	for (u32 i = 0U; i < 4U; i++) {
 		status.ccr[i] = pwmStatus.Compare[i];
 	}
-	status.maxDuty = pwmStatus.MaxDutyFraction;
+	const float boardMax = pwmStatus.MaxDutyFraction;
+	status.maxDuty		 = (boardMax < variant::MaxDutyFraction) ? boardMax
+															: variant::MaxDutyFraction;
 	return status;
 }
 
