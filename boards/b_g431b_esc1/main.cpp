@@ -14,6 +14,14 @@
 
 constinit boards::b_g431b_esc1::PowerStage PowerStageDev{};
 
+namespace boards::b_g431b_esc1 {
+
+PowerStage& PowerStageGet() {
+	return PowerStageDev;
+}
+
+}  // namespace boards::b_g431b_esc1
+
 extern "C" {
 
 void HardFault_Clbk(u32 pcVal) {

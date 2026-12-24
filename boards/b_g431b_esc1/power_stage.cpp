@@ -91,4 +91,30 @@ u32 PowerStage::GetPwmFrequencyHz() const {
 	return BoardPwm_GetFrequencyHz();
 }
 
+PowerStage::Status PowerStage::GetStatus() const {
+	BoardPwmStatus_t pwmStatus = {};
+	BoardPwm_GetStatus(&pwmStatus);
+
+	Status status	  = {};
+	status.initialized = initialized_;
+	status.dutyConfigured = dutyConfigured_;
+	status.enabled		= enabled_;
+	status.counterRunning = pwmStatus.CounterRunning;
+	status.outputsEnabled = pwmStatus.OutputsEnabled;
+	status.frequencyHz	 = pwmStatus.FrequencyHz;
+	status.periodTicks	 = pwmStatus.PeriodTicks;
+	status.deadTimeNs	 = pwmStatus.DeadTimeNs;
+	status.deadTimeTicks = pwmStatus.DeadTimeTicks;
+	for (u32 i = 0U; i < 4U; i++) {
+		status.ccr[i] = pwmStatus.Compare[i];
+	}
+	status.maxDuty = pwmStatus.MaxDutyFraction;
+	return status;
+}
+
+void PowerStage::ForceSafeOff() {
+	Board_ForceSafeState();
+	enabled_ = false;
+}
+
 }  // namespace boards::b_g431b_esc1

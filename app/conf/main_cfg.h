@@ -34,4 +34,11 @@
 #define SHELL_INTERFACE 1
 #endif /* SHELL_INTERFACE */
 
+/**
+ * @brief Enable bench PWM control shell commands (dev builds only)
+ */
+#ifndef BENCH_TEST_ENABLE
+#define BENCH_TEST_ENABLE 0
+#endif /* BENCH_TEST_ENABLE */
+
 #endif /* __MAIN_CFG_H */

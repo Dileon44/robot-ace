@@ -12,6 +12,20 @@ namespace boards::b_g431b_esc1 {
  */
 class PowerStage final : public app::ports::IPowerStage {
   public:
+	struct Status {
+		bool initialized	= false;
+		bool dutyConfigured = false;
+		bool enabled		= false;
+		bool counterRunning = false;
+		bool outputsEnabled = false;
+		u32 frequencyHz		= 0U;
+		u32 periodTicks		= 0U;
+		u32 deadTimeNs		= 0U;
+		u32 deadTimeTicks	= 0U;
+		u32 ccr[4]			= {};
+		float maxDuty		= 0.0f;
+	};
+
 	constexpr PowerStage() = default;
 
 	RET_STATE_t Init() override;
@@ -21,12 +35,16 @@ class PowerStage final : public app::ports::IPowerStage {
 	RET_STATE_t SetPwmFrequency(u32 frequency_hz) override;
 
 	u32 GetPwmFrequencyHz() const;
+	Status GetStatus() const;
+	void ForceSafeOff();
 
   private:
 	bool initialized_	 = false;
 	bool dutyConfigured_ = false;
 	bool enabled_		 = false;
 };
+
+PowerStage& PowerStageGet();
 
 }  // namespace boards::b_g431b_esc1
 

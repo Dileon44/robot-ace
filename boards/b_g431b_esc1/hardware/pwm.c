@@ -335,3 +335,32 @@ float BoardPwm_GetMaxDutyFraction(void) {
 	const u32 max_compare = PeriodTicks - reserve;
 	return (float)max_compare / (float)PeriodTicks;
 }
+
+bool BoardPwm_GetStatus(BoardPwmStatus_t* pStatus) {
+	if (!pStatus) {
+		return false;
+	}
+
+	*pStatus		 = (BoardPwmStatus_t){};
+	pStatus->FrequencyHz	 = FrequencyHz;
+	pStatus->PeriodTicks	 = PeriodTicks;
+	pStatus->DeadTimeTicks	 = DeadTimeTicks;
+	if (TimerClockHz != 0U) {
+		pStatus->DeadTimeNs = (u32)(((u64)DeadTimeTicks * 1000000000ULL + TimerClockHz / 2U) /
+									TimerClockHz);
+	} else {
+		pStatus->DeadTimeNs = DeadTimeNs;
+	}
+	pStatus->MaxDutyFraction = BoardPwm_GetMaxDutyFraction();
+	if (!PwmInitialized) {
+		return false;
+	}
+
+	pStatus->Compare[0] = LL_TIM_OC_GetCompareCH1(PWM_TIMER);
+	pStatus->Compare[1] = LL_TIM_OC_GetCompareCH2(PWM_TIMER);
+	pStatus->Compare[2] = LL_TIM_OC_GetCompareCH3(PWM_TIMER);
+	pStatus->Compare[3] = LL_TIM_OC_GetCompareCH4(PWM_TIMER);
+	pStatus->CounterRunning = LL_TIM_IsEnabledCounter(PWM_TIMER) != 0U;
+	pStatus->OutputsEnabled = LL_TIM_IsEnabledAllOutputs(PWM_TIMER) != 0U;
+	return true;
+}
