@@ -15,6 +15,7 @@ enum class ControlSourceId : u8 {
 enum class ControlState : u8 {
 	INIT = 0,
 	SELF_TEST,
+	WAIT_POWER,
 	CALIBRATING,
 	READY,
 	ARMED,
@@ -61,6 +62,7 @@ struct ControlStatus {
 	bool hasPendingSource		  = false;
 	bool calibrated				  = false;
 	bool supplyValid			  = false;
+	bool supplyStable			  = false;
 	float busVoltage_V			  = 0.0f;
 	float temperature_C			  = 0.0f;
 	float target				  = 0.0f;
@@ -78,6 +80,7 @@ inline constexpr float ControlMinBusVoltage_V  = 8.0f;
 inline constexpr float ControlMaxBusVoltage_V  = 30.0f;
 inline constexpr float ControlMinTemperature_C = -40.0f;
 inline constexpr float ControlMaxTemperature_C = 125.0f;
+inline constexpr u32 ControlSupplyStableMs	   = 100U;
 
 }  // namespace app::domain
 

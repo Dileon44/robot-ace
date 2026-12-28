@@ -34,9 +34,12 @@ void ControlSupervisor::Attach(IControlSource* pShell, IControlSource* pPot, ICo
 	analogValid_		= false;
 	temperatureValid_	= false;
 	supplyValid_		= false;
+	supplyStable_		= false;
+	supplyTracking_		= false;
 	currentInitialized_ = false;
 	calibrated_			= false;
 	neutralSinceMs_		= 0U;
+	supplyValidSinceMs_ = 0U;
 	lastUpdateMs_		= 0U;
 	busVoltage_V_		= 0.0f;
 	temperature_C_		= 0.0f;
@@ -153,7 +156,7 @@ void ControlSupervisor::EnterFault(app::domain::ControlFault fault) {
 	StopPowerStage();
 }
 
-void ControlSupervisor::RefreshEnvironment() {
+void ControlSupervisor::RefreshEnvironment(u32 nowMs) {
 	analogValid_		= false;
 	temperatureValid_	= false;
 	supplyValid_		= false;
@@ -181,10 +184,21 @@ void ControlSupervisor::RefreshEnvironment() {
 								(busVoltage_V_ <= app::domain::ControlMaxBusVoltage_V);
 		}
 	}
+
+	if (supplyValid_) {
+		if (!supplyTracking_) {
+			supplyTracking_		= true;
+			supplyValidSinceMs_ = nowMs;
+		}
+		supplyStable_ = ((nowMs - supplyValidSinceMs_) >= app::domain::ControlSupplyStableMs);
+	} else {
+		supplyTracking_ = false;
+		supplyStable_	= false;
+	}
 }
 
-bool ControlSupervisor::RunSelfTest() {
-	RefreshEnvironment();
+bool ControlSupervisor::RunSelfTest(u32 nowMs) {
+	RefreshEnvironment(nowMs);
 
 	if (!analogInputs_ || !analogValid_ || !temperatureValid_) {
 		EnterFault(app::domain::ControlFault::SENSOR_INVALID);
@@ -192,10 +206,6 @@ bool ControlSupervisor::RunSelfTest() {
 	}
 	if (!currentSense_ || !currentInitialized_) {
 		EnterFault(app::domain::ControlFault::SENSOR_INVALID);
-		return false;
-	}
-	if (!supplyValid_) {
-		EnterFault(app::domain::ControlFault::SUPPLY_INVALID);
 		return false;
 	}
 	return true;
@@ -268,7 +278,7 @@ void ControlSupervisor::Update(u32 nowMs) {
 		BeginStopping(app::domain::ControlFault::NONE);
 	}
 
-	RefreshEnvironment();
+	RefreshEnvironment(nowMs);
 
 	app::domain::ControlCommand command{};
 	if (activeSource_ != app::domain::ControlSourceId::NONE) {
@@ -310,18 +320,41 @@ void ControlSupervisor::Update(u32 nowMs) {
 
 	switch (state_) {
 		case app::domain::ControlState::SELF_TEST:
-			if (RunSelfTest()) {
+			if (RunSelfTest(nowMs)) {
+				if (supplyStable_) {
+					state_ = app::domain::ControlState::CALIBRATING;
+				} else {
+					state_ = app::domain::ControlState::WAIT_POWER;
+				}
+			}
+			break;
+
+		case app::domain::ControlState::WAIT_POWER:
+			if (!analogValid_ || !temperatureValid_) {
+				EnterFault(app::domain::ControlFault::SENSOR_INVALID);
+				break;
+			}
+			if (!currentSense_ || !currentInitialized_) {
+				EnterFault(app::domain::ControlFault::SENSOR_INVALID);
+				break;
+			}
+			if (supplyStable_) {
 				state_ = app::domain::ControlState::CALIBRATING;
 			}
 			break;
 
 		case app::domain::ControlState::CALIBRATING:
 			StopPowerStage();
+			if (!supplyStable_) {
+				state_ = app::domain::ControlState::WAIT_POWER;
+				break;
+			}
 			if (currentSense_) {
 				const RET_STATE_t rs = currentSense_->Calibrate();
-				RefreshEnvironment();
+				RefreshEnvironment(nowMs);
 				if ((rs == RET_STATE_SUCCESS) && calibrated_) {
-					state_ = app::domain::ControlState::READY;
+					state_ = supplyStable_ ? app::domain::ControlState::READY
+										   : app::domain::ControlState::WAIT_POWER;
 				} else {
 					EnterFault(app::domain::ControlFault::CALIBRATION_FAILED);
 				}
@@ -337,7 +370,7 @@ void ControlSupervisor::Update(u32 nowMs) {
 			}
 			if (armRequested && !stopRequested && !inputLocked_ &&
 				(activeSource_ != app::domain::ControlSourceId::NONE) && command.valid &&
-				command.neutral && neutralHeld_ && analogValid_ && supplyValid_ && calibrated_) {
+				command.neutral && neutralHeld_ && analogValid_ && supplyStable_ && calibrated_) {
 				state_		   = app::domain::ControlState::ARMED;
 				appliedTarget_ = 0.0f;
 			}
@@ -402,6 +435,7 @@ void ControlSupervisor::Update(u32 nowMs) {
 	next.hasPendingSource = hasPendingSource_;
 	next.calibrated		  = calibrated_;
 	next.supplyValid	  = supplyValid_;
+	next.supplyStable	  = supplyStable_;
 	next.busVoltage_V	  = busVoltage_V_;
 	next.temperature_C	  = temperature_C_;
 	next.target			  = command.valid ? command.target : 0.0f;
@@ -409,7 +443,7 @@ void ControlSupervisor::Update(u32 nowMs) {
 	next.profile		  = profile_;
 	next.armReady = (state_ == app::domain::ControlState::READY) && !inputLocked_ &&
 					(activeSource_ != app::domain::ControlSourceId::NONE) && command.valid &&
-					command.neutral && neutralHeld_ && analogValid_ && supplyValid_ && calibrated_;
+					command.neutral && neutralHeld_ && analogValid_ && supplyStable_ && calibrated_;
 
 	{
 		sys::CriticalSection cs;

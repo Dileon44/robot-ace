@@ -36,8 +36,8 @@ class ControlSupervisor {
 	void SwitchToPendingSource();
 	void BeginStopping(app::domain::ControlFault fault);
 	void StopPowerStage();
-	void RefreshEnvironment();
-	bool RunSelfTest();
+	void RefreshEnvironment(u32 nowMs);
+	bool RunSelfTest(u32 nowMs);
 	void EnterFault(app::domain::ControlFault fault);
 	static float MoveTowards(float value, float target, float step);
 
@@ -63,9 +63,12 @@ class ControlSupervisor {
 	bool analogValid_		 = false;
 	bool temperatureValid_	 = false;
 	bool supplyValid_		 = false;
+	bool supplyStable_		 = false;
+	bool supplyTracking_	 = false;
 	bool currentInitialized_ = false;
 	bool calibrated_		 = false;
 	u32 neutralSinceMs_		 = 0U;
+	u32 supplyValidSinceMs_	 = 0U;
 	u32 lastUpdateMs_		 = 0U;
 	float busVoltage_V_		 = 0.0f;
 	float temperature_C_	 = 0.0f;
