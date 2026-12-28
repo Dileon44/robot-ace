@@ -47,12 +47,20 @@ void PrintSensorStatus(void) {
 		static_cast<double>(telemetry.currentSense.stdDevCounts[0]),
 		static_cast<double>(telemetry.currentSense.stdDevCounts[1]),
 		static_cast<double>(telemetry.currentSense.stdDevCounts[2]));
-	WSH_SHELL_PRINT("angle: status=%s raw=%u deg=%.2f rad=%.4f valid=%u\r\n",
-					RetState_GetStr(telemetry.angleStatus),
-					static_cast<unsigned>(telemetry.angle.rawCount),
-					static_cast<double>(telemetry.angle.Degrees()),
-					static_cast<double>(telemetry.angle.Radians()),
-					static_cast<unsigned>(telemetry.angle.valid));
+	WSH_SHELL_PRINT(
+		"angle: status=%s raw=%u seq=%lu ts=%lu deg=%.2f rad=%.4f valid=%u "
+		"pub=%lu over=%lu err=%lu rate=%lu enabled=%u\r\n",
+		RetState_GetStr(telemetry.angleStatus), static_cast<unsigned>(telemetry.angle.rawCount),
+		static_cast<unsigned long>(telemetry.angle.sequence),
+		static_cast<unsigned long>(telemetry.angle.timestamp),
+		static_cast<double>(telemetry.angle.Degrees()),
+		static_cast<double>(telemetry.angle.Radians()),
+		static_cast<unsigned>(telemetry.angle.valid),
+		static_cast<unsigned long>(telemetry.angleStats.published),
+		static_cast<unsigned long>(telemetry.angleStats.overruns),
+		static_cast<unsigned long>(telemetry.angleStats.errors),
+		static_cast<unsigned long>(telemetry.angleStats.sampleRateHz),
+		static_cast<unsigned>(telemetry.angleStats.enabled));
 }
 
 WSH_SHELL_RET_STATE_t CmdSensor(const WshShell_Size_t argc, const WshShell_Char_t* pArgv[]) {

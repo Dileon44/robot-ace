@@ -23,7 +23,7 @@ void vTask_Control(void* pvParameters) {
 
 	TickType_t xLastWakeTime = xTaskGetTickCount();
 	u32 cycle				 = 0U;
-	app::domain::AngleSample lastAngle{};
+	app::domain::AngleFrame lastAngle{};
 	RET_STATE_t lastAngleStatus = RET_STATE_UNDEF;
 
 	for (;;) {
@@ -70,6 +70,9 @@ void vTask_Control(void* pvParameters) {
 
 		if ((cycle % AngleSampleDivider) == 0U && Ports.angleSensor) {
 			lastAngleStatus = Ports.angleSensor->Read(lastAngle);
+		}
+		if (Ports.angleSensor) {
+			Ports.angleSensor->GetStats(next.angleStats);
 		}
 		next.angle		 = lastAngle;
 		next.angleStatus = lastAngleStatus;

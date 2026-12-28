@@ -24,7 +24,8 @@ struct TelemetrySnapshot {
 	app::domain::ThrottleSample throttle{};
 	app::domain::PhaseCurrents currents{};
 	app::domain::CurrentSenseInfo currentSense{};
-	app::domain::AngleSample angle{};
+	app::domain::AngleFrame angle{};
+	app::domain::AngleStreamStats angleStats{};
 
 	RET_STATE_t analogStatus		= RET_STATE_UNDEF;
 	RET_STATE_t throttleStatus		= RET_STATE_UNDEF;
