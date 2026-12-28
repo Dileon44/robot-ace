@@ -43,6 +43,25 @@ void CurrentSense::OnConversion(const u16* pRaw, u16 len) {
 		raw_[i] = pRaw[i];
 	}
 	sampleCount_ = sampleCount_ + 1U;
+
+	// Fast hardware trip: runs in the ADC current-sense ISR. If calibrated,
+	// compare each phase against the trip threshold and force the power stage
+	// off immediately; the supervisor sees the latched flag on its next tick.
+	if (!calibrated_ || overcurrentTrip_) {
+		return;
+	}
+
+	for (u32 phase = 0U; phase < count; phase++) {
+		const float current =
+			(calibration_.offsetCounts[phase] - static_cast<float>(raw_[phase])) * AmperePerCount;
+		const float absCurrent = (current < 0.0f) ? -current : current;
+		if (absCurrent > overcurrentTrip_A_) {
+			overcurrentPhase_ = static_cast<u8>(phase);
+			overcurrentTrip_  = true;
+			Board_ForceSafeState();
+			break;
+		}
+	}
 }
 
 RET_STATE_t CurrentSense::Init() {
@@ -58,9 +77,11 @@ RET_STATE_t CurrentSense::Init() {
 		return RET_STATE_ERROR;
 	}
 
-	initialized_ = true;
-	calibrated_	 = false;
-	sampleCount_ = 0U;
+	initialized_	  = true;
+	calibrated_		  = false;
+	overcurrentTrip_  = false;
+	overcurrentPhase_ = 0U;
+	sampleCount_	  = 0U;
 	return RET_STATE_SUCCESS;
 }
 
@@ -163,14 +184,32 @@ RET_STATE_t CurrentSense::Sample(app::domain::PhaseCurrents& out) {
 }
 
 void CurrentSense::GetInfo(app::domain::CurrentSenseInfo& out) const {
-	out				= {};
-	out.initialized = initialized_;
-	out.calibrated	= calibrated_;
+	out					  = {};
+	out.initialized		  = initialized_;
+	out.calibrated		  = calibrated_;
+	out.overcurrentTrip	  = overcurrentTrip_;
+	out.overcurrentPhase  = overcurrentPhase_;
+	out.overcurrentTrip_A = overcurrentTrip_A_;
 	for (u32 phase = 0U; phase < 3U; phase++) {
 		out.rawCount[phase]		= raw_[phase];
 		out.offsetCounts[phase] = calibration_.offsetCounts[phase];
 		out.stdDevCounts[phase] = calibration_.stdDevCounts[phase];
 	}
+}
+
+void CurrentSense::ClearFault() {
+	overcurrentTrip_  = false;
+	overcurrentPhase_ = 0U;
+}
+
+void CurrentSense::SetOvercurrentTrip(float current_A) {
+	if (!(current_A > 0.0f)) {
+		return;
+	}
+	if (current_A > 30.0f) {
+		current_A = 30.0f;
+	}
+	overcurrentTrip_A_ = current_A;
 }
 
 u16 CurrentSense::GetRawCount(u32 phase) const {

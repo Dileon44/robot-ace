@@ -2,6 +2,7 @@
 
 #if BENCH_TEST_ENABLE
 
+#include "control/control_task.hpp"
 #include "ports/bench_port.h"
 #include "wsh_shell.h"
 #include "wsh_shell_cfg.h"
@@ -14,8 +15,9 @@ TimerHandle_t BenchDeadmanTimer = nullptr;
 volatile bool BenchDeadmanArmed = false;
 
 void PrintUsagePwm(void) {
-	WSH_SHELL_PRINT("usage: pwm status | freq <Hz> | duty <u_permille> <v_permille> <w_permille> | "
-					"enable | disable | safe\r\n");
+	WSH_SHELL_PRINT(
+		"usage: pwm status | freq <Hz> | duty <u_permille> <v_permille> <w_permille> | "
+		"enable | disable | safe\r\n");
 }
 
 void PrintUsageBench(void) {
@@ -136,9 +138,9 @@ WSH_SHELL_RET_STATE_t CmdPwm(const WshShell_Size_t argc, const WshShell_Char_t* 
 			WSH_SHELL_PRINT("pwm duty: rc=%s\r\n", RetState_GetStr(RET_STATE_ERR_PARAM));
 			return WSH_SHELL_RET_STATE_ERR_PARAM;
 		}
-		const float dutyU = static_cast<float>(u) / 1000.0f;
-		const float dutyV = static_cast<float>(v) / 1000.0f;
-		const float dutyW = static_cast<float>(w) / 1000.0f;
+		const float dutyU	 = static_cast<float>(u) / 1000.0f;
+		const float dutyV	 = static_cast<float>(v) / 1000.0f;
+		const float dutyW	 = static_cast<float>(w) / 1000.0f;
 		const RET_STATE_t rs = Port_Bench_SetPwmDuty(dutyU, dutyV, dutyW);
 		if (rs == RET_STATE_SUCCESS) {
 			PrintPwmStatus("pwm duty");
@@ -212,12 +214,11 @@ WSH_SHELL_RET_STATE_t CmdBench(const WshShell_Size_t argc, const WshShell_Char_t
 		}
 		Port_BenchPwmStatus_t status = {};
 		Port_Bench_GetPwmStatus(&status);
-		WSH_SHELL_PRINT("bench info: fw=%s tag=%s hash=%s branch=%s deadman_ms=%u pwm_init=%u "
-						"pwm_en=%u\r\n",
-						FW_PROJECT, FW_TAG, FW_GIT_HASH, FW_GIT_BRANCH,
-						static_cast<unsigned>(BenchDeadmanMs),
-						static_cast<unsigned>(status.Initialized),
-						static_cast<unsigned>(status.Enabled));
+		WSH_SHELL_PRINT(
+			"bench info: fw=%s tag=%s hash=%s branch=%s deadman_ms=%u pwm_init=%u "
+			"pwm_en=%u\r\n",
+			FW_PROJECT, FW_TAG, FW_GIT_HASH, FW_GIT_BRANCH, static_cast<unsigned>(BenchDeadmanMs),
+			static_cast<unsigned>(status.Initialized), static_cast<unsigned>(status.Enabled));
 		return WSH_SHELL_RET_STATE_SUCCESS;
 	}
 
@@ -248,6 +249,7 @@ WSH_SHELL_RET_STATE_t CmdBench(const WshShell_Size_t argc, const WshShell_Char_t
 		}
 		StopDeadman();
 		Port_Bench_ForceSafeOff();
+		(void)app::control::RequestControlExternalFault();
 		WSH_SHELL_PRINT("bench fault: ok=1\r\n");
 		return WSH_SHELL_RET_STATE_SUCCESS;
 	}

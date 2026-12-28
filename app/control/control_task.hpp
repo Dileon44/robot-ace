@@ -50,6 +50,8 @@ RET_STATE_t RequestControlSource(app::domain::ControlSourceId source);
 RET_STATE_t RequestControlArm();
 RET_STATE_t RequestControlStop();
 RET_STATE_t RequestControlFaultReset();
+RET_STATE_t RequestControlExternalFault();
+RET_STATE_t SetControlOvercurrentTrip(float current_A);
 void SetControlInputLock(bool locked);
 void SetShellControlTarget(float target);
 void KickShellControlSource();

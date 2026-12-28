@@ -26,6 +26,8 @@ class ControlSupervisor {
 	RET_STATE_t RequestArm();
 	RET_STATE_t RequestStop();
 	RET_STATE_t RequestResetFault();
+	RET_STATE_t RequestExternalFault();
+	RET_STATE_t SetOvercurrentTrip(float current_A);
 	void SetInputLock(bool locked);
 
 	void Update(u32 nowMs);
@@ -67,6 +69,7 @@ class ControlSupervisor {
 	bool supplyTracking_	 = false;
 	bool currentInitialized_ = false;
 	bool calibrated_		 = false;
+	bool currentOvercurrent_ = false;
 	u32 neutralSinceMs_		 = 0U;
 	u32 supplyValidSinceMs_	 = 0U;
 	u32 lastUpdateMs_		 = 0U;
@@ -80,8 +83,11 @@ class ControlSupervisor {
 	volatile bool armRequested_							   = false;
 	volatile bool stopRequested_						   = false;
 	volatile bool resetRequested_						   = false;
+	volatile bool externalFaultRequested_				   = false;
 	volatile bool lockChangeRequested_					   = false;
 	volatile bool lockValue_							   = false;
+	volatile bool ocTripChangeRequested_				   = false;
+	volatile float ocTripValue_							   = 0.0f;
 	app::domain::ControlStatus status_{};
 };
 

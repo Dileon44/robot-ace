@@ -31,12 +31,12 @@ class PowerStage final : public app::ports::IPowerStage {
 	RET_STATE_t Init() override;
 	RET_STATE_t Enable() override;
 	void Disable() override;
+	void ForceSafeOff() override;
 	RET_STATE_t SetDuty(const app::domain::PhaseDuties& duties) override;
 	RET_STATE_t SetPwmFrequency(u32 frequency_hz) override;
 
 	u32 GetPwmFrequencyHz() const;
 	Status GetStatus() const;
-	void ForceSafeOff();
 
   private:
 	bool initialized_	 = false;

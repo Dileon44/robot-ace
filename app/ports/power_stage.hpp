@@ -17,6 +17,7 @@ class IPowerStage {
 	virtual RET_STATE_t Init()											= 0;
 	virtual RET_STATE_t Enable()										= 0;
 	virtual void Disable()												= 0;
+	virtual void ForceSafeOff()											= 0;
 	virtual RET_STATE_t SetDuty(const app::domain::PhaseDuties& duties) = 0;
 	virtual RET_STATE_t SetPwmFrequency(u32 frequency_hz)				= 0;
 

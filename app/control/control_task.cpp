@@ -162,6 +162,14 @@ RET_STATE_t RequestControlFaultReset() {
 	return Supervisor.RequestResetFault();
 }
 
+RET_STATE_t RequestControlExternalFault() {
+	return Supervisor.RequestExternalFault();
+}
+
+RET_STATE_t SetControlOvercurrentTrip(float current_A) {
+	return Supervisor.SetOvercurrentTrip(current_A);
+}
+
 void SetControlInputLock(bool locked) {
 	Supervisor.SetInputLock(locked);
 }

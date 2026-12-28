@@ -53,11 +53,14 @@ struct ThrottleSample {
 };
 
 struct CurrentSenseInfo {
-	bool initialized	  = false;
-	bool calibrated		  = false;
-	u16 rawCount[3]		  = {};
-	float offsetCounts[3] = {};
-	float stdDevCounts[3] = {};
+	bool initialized		= false;
+	bool calibrated			= false;
+	bool overcurrentTrip	= false;
+	u8 overcurrentPhase		= 0U;
+	float overcurrentTrip_A = 0.0f;
+	u16 rawCount[3]			= {};
+	float offsetCounts[3]	= {};
+	float stdDevCounts[3]	= {};
 };
 
 struct PhaseVoltages {

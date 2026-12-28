@@ -60,6 +60,10 @@ inline constexpr float ZeroMaxCount		   = 2900.0f;
 inline constexpr float ZeroSpreadMax	   = 200.0f;
 inline constexpr float NoiseMaxCounts	   = 5.0f;
 
+// Fast overcurrent trip threshold. This is intentionally low for first
+// instrumented motor bring-up; it is configurable from the control API.
+inline constexpr float OvercurrentTrip_A = 2.0f;
+
 }  // namespace boards::b_g431b_esc1::variant
 
 #endif /* __BOARD_ANALOG_CONFIG_HPP */

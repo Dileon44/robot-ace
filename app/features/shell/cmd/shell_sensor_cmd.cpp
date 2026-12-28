@@ -38,10 +38,13 @@ void PrintSensorStatus(void) {
 					static_cast<double>(telemetry.throttle.position),
 					static_cast<unsigned>(telemetry.throttle.valid));
 	WSH_SHELL_PRINT(
-		"curr: init=%u cal=%u sample=%s valid=%u raw=%u/%u/%u I=%.3f/%.3f/%.3f A "
-		"off=%.1f/%.1f/%.1f sd=%.2f/%.2f/%.2f\r\n",
+		"curr: init=%u cal=%u oc=%u oc_phase=%u trip=%.2fA sample=%s valid=%u "
+		"raw=%u/%u/%u I=%.3f/%.3f/%.3f A off=%.1f/%.1f/%.1f sd=%.2f/%.2f/%.2f\r\n",
 		static_cast<unsigned>(telemetry.currentSense.initialized),
 		static_cast<unsigned>(telemetry.currentSense.calibrated),
+		static_cast<unsigned>(telemetry.currentSense.overcurrentTrip),
+		static_cast<unsigned>(telemetry.currentSense.overcurrentPhase),
+		static_cast<double>(telemetry.currentSense.overcurrentTrip_A),
 		RetState_GetStr(telemetry.currentSampleStatus),
 		static_cast<unsigned>(telemetry.currentSampleValid),
 		static_cast<unsigned>(telemetry.currentSense.rawCount[0]),

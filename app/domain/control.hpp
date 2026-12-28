@@ -29,6 +29,11 @@ enum class ControlFault : u8 {
 	SENSOR_INVALID,
 	SUPPLY_INVALID,
 	CALIBRATION_FAILED,
+	OVER_CURRENT,
+	OVER_VOLTAGE,
+	UNDER_VOLTAGE,
+	OVER_TEMPERATURE,
+	EXTERNAL_FAULT,
 };
 
 struct ControlCommand {
@@ -45,6 +50,7 @@ struct MotorProfile {
 	u32 maxElectricalFrequencyHz = 20U;
 	float maxModulation			 = 0.1f;
 	float maxPhaseCurrent_A		 = 1.0f;
+	float overcurrentTrip_A		 = 2.0f;
 };
 
 inline constexpr MotorProfile DefaultMotorProfile{};
@@ -78,6 +84,8 @@ inline constexpr u32 ControlRampTimeMs		   = 200U;
 
 inline constexpr float ControlMinBusVoltage_V  = 8.0f;
 inline constexpr float ControlMaxBusVoltage_V  = 30.0f;
+inline constexpr float ControlMinOvercurrent_A = 0.1f;
+inline constexpr float ControlMaxOvercurrent_A = 30.0f;
 inline constexpr float ControlMinTemperature_C = -40.0f;
 inline constexpr float ControlMaxTemperature_C = 125.0f;
 inline constexpr u32 ControlSupplyStableMs	   = 100U;

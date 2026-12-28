@@ -1,6 +1,7 @@
 #ifndef __BOARD_CURRENT_SENSE_HPP
 #define __BOARD_CURRENT_SENSE_HPP
 
+#include "analog_config.hpp"
 #include "ports/current_sense.hpp"
 
 namespace boards::b_g431b_esc1 {
@@ -18,9 +19,14 @@ class CurrentSense final : public app::ports::ICurrentSense {
 	RET_STATE_t Calibrate() override;
 	RET_STATE_t Sample(app::domain::PhaseCurrents& out) override;
 	void GetInfo(app::domain::CurrentSenseInfo& out) const override;
+	void ClearFault() override;
+	void SetOvercurrentTrip(float current_A) override;
 
 	bool IsCalibrated() const {
 		return calibrated_;
+	}
+	bool IsOvercurrentTripped() const {
+		return overcurrentTrip_;
 	}
 	const CalibrationInfo& GetCalibrationInfo() const {
 		return calibration_;
@@ -36,11 +42,14 @@ class CurrentSense final : public app::ports::ICurrentSense {
 
 	static CurrentSense* active_;
 
-	volatile u16 raw_[3]		 = {};
-	volatile u32 sampleCount_	 = 0;
-	CalibrationInfo calibration_ = {};
-	bool calibrated_			 = false;
-	bool initialized_			 = false;
+	volatile u16 raw_[3]			  = {};
+	volatile u32 sampleCount_		  = 0U;
+	volatile bool overcurrentTrip_	  = false;
+	volatile u8 overcurrentPhase_	  = 0U;
+	volatile float overcurrentTrip_A_ = variant::OvercurrentTrip_A;
+	CalibrationInfo calibration_	  = {};
+	bool calibrated_				  = false;
+	bool initialized_				  = false;
 };
 
 extern CurrentSense CurrentSenseDev;

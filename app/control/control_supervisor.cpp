@@ -38,6 +38,7 @@ void ControlSupervisor::Attach(IControlSource* pShell, IControlSource* pPot, ICo
 	supplyTracking_		= false;
 	currentInitialized_ = false;
 	calibrated_			= false;
+	currentOvercurrent_ = false;
 	neutralSinceMs_		= 0U;
 	supplyValidSinceMs_ = 0U;
 	lastUpdateMs_		= 0U;
@@ -45,14 +46,21 @@ void ControlSupervisor::Attach(IControlSource* pShell, IControlSource* pPot, ICo
 	temperature_C_		= 0.0f;
 	appliedTarget_		= 0.0f;
 
-	sourceRequested_	 = false;
-	requestedSource_	 = app::domain::ControlSourceId::NONE;
-	armRequested_		 = false;
-	stopRequested_		 = false;
-	resetRequested_		 = false;
-	lockChangeRequested_ = false;
-	lockValue_			 = false;
-	status_				 = {};
+	if (currentSense_) {
+		currentSense_->SetOvercurrentTrip(profile_.overcurrentTrip_A);
+	}
+
+	sourceRequested_		= false;
+	requestedSource_		= app::domain::ControlSourceId::NONE;
+	armRequested_			= false;
+	stopRequested_			= false;
+	resetRequested_			= false;
+	externalFaultRequested_ = false;
+	lockChangeRequested_	= false;
+	lockValue_				= false;
+	ocTripChangeRequested_	= false;
+	ocTripValue_			= 0.0f;
+	status_					= {};
 }
 
 IControlSource* ControlSupervisor::FindSource(app::domain::ControlSourceId source) const {
@@ -98,6 +106,23 @@ RET_STATE_t ControlSupervisor::RequestStop() {
 RET_STATE_t ControlSupervisor::RequestResetFault() {
 	sys::CriticalSection cs;
 	resetRequested_ = true;
+	return RET_STATE_SUCCESS;
+}
+
+RET_STATE_t ControlSupervisor::RequestExternalFault() {
+	sys::CriticalSection cs;
+	externalFaultRequested_ = true;
+	return RET_STATE_SUCCESS;
+}
+
+RET_STATE_t ControlSupervisor::SetOvercurrentTrip(float current_A) {
+	if (!(current_A >= app::domain::ControlMinOvercurrent_A) ||
+		(current_A > app::domain::ControlMaxOvercurrent_A)) {
+		return RET_STATE_ERR_PARAM;
+	}
+	sys::CriticalSection cs;
+	ocTripChangeRequested_ = true;
+	ocTripValue_		   = current_A;
 	return RET_STATE_SUCCESS;
 }
 
@@ -153,7 +178,9 @@ void ControlSupervisor::EnterFault(app::domain::ControlFault fault) {
 	fault_		   = fault;
 	pendingFault_  = app::domain::ControlFault::NONE;
 	appliedTarget_ = 0.0f;
-	StopPowerStage();
+	if (powerStage_) {
+		powerStage_->ForceSafeOff();
+	}
 }
 
 void ControlSupervisor::RefreshEnvironment(u32 nowMs) {
@@ -162,12 +189,14 @@ void ControlSupervisor::RefreshEnvironment(u32 nowMs) {
 	supplyValid_		= false;
 	currentInitialized_ = false;
 	calibrated_			= false;
+	currentOvercurrent_ = false;
 
 	if (currentSense_) {
 		app::domain::CurrentSenseInfo info{};
 		currentSense_->GetInfo(info);
 		currentInitialized_ = info.initialized;
 		calibrated_			= info.calibrated;
+		currentOvercurrent_ = info.overcurrentTrip;
 	}
 
 	if (analogInputs_) {
@@ -200,8 +229,14 @@ void ControlSupervisor::RefreshEnvironment(u32 nowMs) {
 bool ControlSupervisor::RunSelfTest(u32 nowMs) {
 	RefreshEnvironment(nowMs);
 
-	if (!analogInputs_ || !analogValid_ || !temperatureValid_) {
+	if (!analogInputs_ || !analogValid_) {
 		EnterFault(app::domain::ControlFault::SENSOR_INVALID);
+		return false;
+	}
+	if (!temperatureValid_) {
+		EnterFault((temperature_C_ > app::domain::ControlMaxTemperature_C)
+					   ? app::domain::ControlFault::OVER_TEMPERATURE
+					   : app::domain::ControlFault::SENSOR_INVALID);
 		return false;
 	}
 	if (!currentSense_ || !currentInitialized_) {
@@ -237,23 +272,42 @@ void ControlSupervisor::Update(u32 nowMs) {
 	bool armRequested							 = false;
 	bool stopRequested							 = false;
 	bool resetRequested							 = false;
+	bool externalFaultRequested					 = false;
 	bool lockChanged							 = false;
 	bool lockValue								 = false;
+	bool ocTripChange							 = false;
+	float ocTripValue							 = 0.0f;
 
 	{
 		sys::CriticalSection cs;
-		sourceRequested		 = sourceRequested_;
-		requestedSource		 = requestedSource_;
-		sourceRequested_	 = false;
-		armRequested		 = armRequested_;
-		armRequested_		 = false;
-		stopRequested		 = stopRequested_;
-		stopRequested_		 = false;
-		resetRequested		 = resetRequested_;
-		resetRequested_		 = false;
-		lockChanged			 = lockChangeRequested_;
-		lockValue			 = lockValue_;
-		lockChangeRequested_ = false;
+		sourceRequested			= sourceRequested_;
+		requestedSource			= requestedSource_;
+		sourceRequested_		= false;
+		armRequested			= armRequested_;
+		armRequested_			= false;
+		stopRequested			= stopRequested_;
+		stopRequested_			= false;
+		resetRequested			= resetRequested_;
+		resetRequested_			= false;
+		externalFaultRequested	= externalFaultRequested_;
+		externalFaultRequested_ = false;
+		lockChanged				= lockChangeRequested_;
+		lockValue				= lockValue_;
+		lockChangeRequested_	= false;
+		ocTripChange			= ocTripChangeRequested_;
+		ocTripValue				= ocTripValue_;
+		ocTripChangeRequested_	= false;
+	}
+
+	if (ocTripChange) {
+		profile_.overcurrentTrip_A = ocTripValue;
+		if (currentSense_) {
+			currentSense_->SetOvercurrentTrip(ocTripValue);
+		}
+	}
+
+	if (externalFaultRequested && (state_ != app::domain::ControlState::FAULT)) {
+		EnterFault(app::domain::ControlFault::EXTERNAL_FAULT);
 	}
 
 	if (lockChanged) {
@@ -279,6 +333,10 @@ void ControlSupervisor::Update(u32 nowMs) {
 	}
 
 	RefreshEnvironment(nowMs);
+
+	if (currentOvercurrent_ && (state_ != app::domain::ControlState::FAULT)) {
+		EnterFault(app::domain::ControlFault::OVER_CURRENT);
+	}
 
 	app::domain::ControlCommand command{};
 	if (activeSource_ != app::domain::ControlSourceId::NONE) {
@@ -330,8 +388,14 @@ void ControlSupervisor::Update(u32 nowMs) {
 			break;
 
 		case app::domain::ControlState::WAIT_POWER:
-			if (!analogValid_ || !temperatureValid_) {
+			if (!analogValid_) {
 				EnterFault(app::domain::ControlFault::SENSOR_INVALID);
+				break;
+			}
+			if (!temperatureValid_) {
+				EnterFault((temperature_C_ > app::domain::ControlMaxTemperature_C)
+							   ? app::domain::ControlFault::OVER_TEMPERATURE
+							   : app::domain::ControlFault::SENSOR_INVALID);
 				break;
 			}
 			if (!currentSense_ || !currentInitialized_) {
@@ -381,10 +445,22 @@ void ControlSupervisor::Update(u32 nowMs) {
 				BeginStopping(app::domain::ControlFault::NONE);
 			} else if (!command.valid) {
 				BeginStopping(app::domain::ControlFault::SOURCE_LOST);
-			} else if (!analogValid_ || !calibrated_) {
+			} else if (!analogValid_) {
 				BeginStopping(app::domain::ControlFault::SENSOR_INVALID);
+			} else if (!temperatureValid_) {
+				BeginStopping((temperature_C_ > app::domain::ControlMaxTemperature_C)
+								  ? app::domain::ControlFault::OVER_TEMPERATURE
+								  : app::domain::ControlFault::SENSOR_INVALID);
+			} else if (!calibrated_) {
+				BeginStopping(app::domain::ControlFault::CALIBRATION_FAILED);
 			} else if (!supplyValid_) {
-				BeginStopping(app::domain::ControlFault::SUPPLY_INVALID);
+				if (busVoltage_V_ > app::domain::ControlMaxBusVoltage_V) {
+					BeginStopping(app::domain::ControlFault::OVER_VOLTAGE);
+				} else if (busVoltage_V_ < app::domain::ControlMinBusVoltage_V) {
+					BeginStopping(app::domain::ControlFault::UNDER_VOLTAGE);
+				} else {
+					BeginStopping(app::domain::ControlFault::SUPPLY_INVALID);
+				}
 			} else {
 				appliedTarget_ = MoveTowards(appliedTarget_, command.target, step);
 			}
@@ -411,9 +487,19 @@ void ControlSupervisor::Update(u32 nowMs) {
 		case app::domain::ControlState::FAULT:
 			appliedTarget_ = 0.0f;
 			if (resetRequested && !inputLocked_) {
-				fault_		  = app::domain::ControlFault::NONE;
-				pendingFault_ = app::domain::ControlFault::NONE;
-				state_		  = app::domain::ControlState::INIT;
+				bool initOk = true;
+				if (powerStage_) {
+					initOk = (powerStage_->Init() == RET_STATE_SUCCESS);
+				}
+				if (initOk) {
+					if (currentSense_) {
+						currentSense_->ClearFault();
+					}
+					currentOvercurrent_ = false;
+					fault_				= app::domain::ControlFault::NONE;
+					pendingFault_		= app::domain::ControlFault::NONE;
+					state_				= app::domain::ControlState::INIT;
+				}
 			}
 			break;
 

@@ -60,6 +60,16 @@ const char* FaultName(app::domain::ControlFault fault) {
 			return "supply_invalid";
 		case app::domain::ControlFault::CALIBRATION_FAILED:
 			return "calibration_failed";
+		case app::domain::ControlFault::OVER_CURRENT:
+			return "over_current";
+		case app::domain::ControlFault::OVER_VOLTAGE:
+			return "over_voltage";
+		case app::domain::ControlFault::UNDER_VOLTAGE:
+			return "under_voltage";
+		case app::domain::ControlFault::OVER_TEMPERATURE:
+			return "over_temperature";
+		case app::domain::ControlFault::EXTERNAL_FAULT:
+			return "external_fault";
 		default:
 			return "unknown";
 	}
@@ -110,12 +120,14 @@ void PrintControlStatus(void) {
 		static_cast<double>(status.busVoltage_V), static_cast<double>(status.temperature_C),
 		static_cast<unsigned>(status.armReady), static_cast<double>(status.target),
 		static_cast<double>(status.appliedTarget));
-	WSH_SHELL_PRINT("ctrl-profile: poles=%u dir=%s fmax=%lu modmax=%.3f imax=%.2f\r\n",
-					static_cast<unsigned>(status.profile.polePairs),
-					status.profile.directionReversed ? "reversed" : "normal",
-					static_cast<unsigned long>(status.profile.maxElectricalFrequencyHz),
-					static_cast<double>(status.profile.maxModulation),
-					static_cast<double>(status.profile.maxPhaseCurrent_A));
+	WSH_SHELL_PRINT(
+		"ctrl-profile: poles=%u dir=%s fmax=%lu modmax=%.3f imax=%.2f oc_trip=%.2fA\r\n",
+		static_cast<unsigned>(status.profile.polePairs),
+		status.profile.directionReversed ? "reversed" : "normal",
+		static_cast<unsigned long>(status.profile.maxElectricalFrequencyHz),
+		static_cast<double>(status.profile.maxModulation),
+		static_cast<double>(status.profile.maxPhaseCurrent_A),
+		static_cast<double>(status.profile.overcurrentTrip_A));
 }
 
 void WaitControlUpdate(void) {
@@ -131,6 +143,7 @@ enum CtrlOptId {
 	CtrlOptStop,
 	CtrlOptReset,
 	CtrlOptKick,
+	CtrlOptOcTrip,
 	CtrlOptEnd,
 	CtrlOptCount,
 };
@@ -151,6 +164,8 @@ const WshShellOption_t CtrlOptions[CtrlOptCount] = {
 	 WSH_SHELL_OPT_WO_PARAM(WSH_SHELL_OPT_ACCESS_ANY, "-r", "--reset", "Reset latched fault")},
 	{CtrlOptKick, WSH_SHELL_OPT_WO_PARAM(WSH_SHELL_OPT_ACCESS_ANY, "-k", "--kick",
 										 "Refresh shell source watchdog")},
+	{CtrlOptOcTrip, WSH_SHELL_OPT_INT(WSH_SHELL_OPT_ACCESS_ANY, "-o", "--oc-trip",
+									  "Set overcurrent trip threshold, mA")},
 	{CtrlOptEnd, WSH_SHELL_OPT_END()},
 };
 
@@ -247,6 +262,28 @@ WSH_SHELL_RET_STATE_t CmdCtrl(const WshShellCmd_t* pcCmd, const WshShell_Size_t 
 
 			case CtrlOptKick: {
 				app::control::KickShellControlSource();
+				WaitControlUpdate();
+				PrintControlStatus();
+				break;
+			}
+
+			case CtrlOptOcTrip: {
+				if ((optCtx.TokenPos + 1U) >= argc) {
+					WSH_SHELL_PRINT("ctrl: option --oc-trip requires a value in mA\r\n");
+					return WSH_SHELL_RET_STATE_ERR_PARAM;
+				}
+				u32 milliAmps = 0U;
+				if (!ParseU32(pArgv[optCtx.TokenPos + 1U], &milliAmps)) {
+					WSH_SHELL_PRINT("ctrl: invalid oc-trip value\r\n");
+					return WSH_SHELL_RET_STATE_ERR_PARAM;
+				}
+				const RET_STATE_t rs = app::control::SetControlOvercurrentTrip(
+					static_cast<float>(milliAmps) / 1000.0f);
+				WSH_SHELL_PRINT("ctrl oc-trip: rc=%s set=%lu mA\r\n", RetState_GetStr(rs),
+								static_cast<unsigned long>(milliAmps));
+				if (rs != RET_STATE_SUCCESS) {
+					return WSH_SHELL_RET_STATE_ERROR;
+				}
 				WaitControlUpdate();
 				PrintControlStatus();
 				break;

@@ -17,6 +17,8 @@ class ICurrentSense {
 	virtual RET_STATE_t Calibrate()								   = 0;
 	virtual RET_STATE_t Sample(app::domain::PhaseCurrents& out)	   = 0;
 	virtual void GetInfo(app::domain::CurrentSenseInfo& out) const = 0;
+	virtual void ClearFault()									   = 0;
+	virtual void SetOvercurrentTrip(float current_A)			   = 0;
 
   protected:
 	~ICurrentSense() = default;
