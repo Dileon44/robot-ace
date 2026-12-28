@@ -25,9 +25,11 @@ RET_STATE_t AnalogInputs::Read(app::domain::BoardAnalogSample& out) {
 
 	u16 raw_vbus = 0U;
 	u16 raw_temp = 0U;
-	if (!ADC_Slow_GetRaw(&raw_vbus, &raw_temp)) {
+	u16 raw_pot	 = 0U;
+	if (!ADC_Slow_GetRaw(&raw_vbus, &raw_temp, &raw_pot)) {
 		return RET_STATE_ERROR;
 	}
+	DISCARD_UNUSED(raw_pot);
 
 	const float vbus_pin =
 		static_cast<float>(raw_vbus) * variant::AdcReferenceVoltage_V / variant::AdcFullScale;

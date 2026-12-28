@@ -1,0 +1,49 @@
+#ifndef __APP_CONTROL_TASK_HPP
+#define __APP_CONTROL_TASK_HPP
+
+#include "def_types.h"
+#include "domain/motor_io.hpp"
+#include "ports/analog_inputs.hpp"
+#include "ports/angle_sensor.hpp"
+#include "ports/current_sense.hpp"
+#include "ports/power_stage.hpp"
+#include "ports/throttle_input.hpp"
+
+namespace app::control {
+
+struct ControlPorts {
+	app::ports::IPowerStage* powerStage		= nullptr;
+	app::ports::ICurrentSense* currentSense = nullptr;
+	app::ports::IAnalogInputs* analogInputs = nullptr;
+	app::ports::IThrottleInput* throttle	= nullptr;
+	app::ports::IAngleSensor* angleSensor	= nullptr;
+};
+
+struct TelemetrySnapshot {
+	app::domain::BoardAnalogSample analog{};
+	app::domain::ThrottleSample throttle{};
+	app::domain::PhaseCurrents currents{};
+	app::domain::CurrentSenseInfo currentSense{};
+	app::domain::AngleSample angle{};
+
+	RET_STATE_t analogStatus		= RET_STATE_UNDEF;
+	RET_STATE_t throttleStatus		= RET_STATE_UNDEF;
+	RET_STATE_t currentSampleStatus = RET_STATE_UNDEF;
+	RET_STATE_t angleStatus			= RET_STATE_UNDEF;
+	bool currentSampleValid			= false;
+	u32 cycles						= 0U;
+};
+
+// Called by the board composition root before the scheduler starts.
+void AttachPorts(const ControlPorts& ports);
+
+TelemetrySnapshot GetTelemetry();
+
+// Returns a non-zero request id, or 0 when calibration is already running
+// or the current-sense port is unavailable.
+u32 RequestCurrentCalibration();
+bool TryGetCalibrationResult(u32 requestId, RET_STATE_t& status);
+
+}  // namespace app::control
+
+#endif /* __APP_CONTROL_TASK_HPP */

@@ -47,7 +47,8 @@ struct NormalizedAngle {
 
 struct AngleSample {
 	NormalizedAngle angle{};
-	bool valid = false;
+	u16 rawCount = 0;
+	bool valid	 = false;
 
 	[[nodiscard]] float Radians() const {
 		return angle.Radians();
@@ -56,6 +57,21 @@ struct AngleSample {
 	[[nodiscard]] float Degrees() const {
 		return angle.Degrees();
 	}
+};
+
+// Normalized throttle position 0.0..1.0; rawCount is kept for bench diagnostics.
+struct ThrottleSample {
+	float position = 0.0f;
+	u16 rawCount   = 0;
+	bool valid	   = false;
+};
+
+struct CurrentSenseInfo {
+	bool initialized	  = false;
+	bool calibrated		  = false;
+	u16 rawCount[3]		  = {};
+	float offsetCounts[3] = {};
+	float stdDevCounts[3] = {};
 };
 
 struct PhaseVoltages {

@@ -12,7 +12,7 @@ RET_STATE_t AngleSensor::Init() {
 }
 
 RET_STATE_t AngleSensor::Read(app::domain::AngleSample& out) {
-	out.valid = false;
+	out = {};
 	if (!drivers::encoder::IsAttached()) {
 		return RET_STATE_ERROR;
 	}
@@ -25,6 +25,7 @@ RET_STATE_t AngleSensor::Read(app::domain::AngleSample& out) {
 	// AS5600 has a 12-bit turn; place it at the top of Q1.31 angle/pi.
 	// The signed reinterpretation wraps pi to -pi as expected by CORDIC.
 	const u16 raw = sensor->GetRawAngle();
+	out.rawCount  = raw;
 	out.angle =
 		app::domain::NormalizedAngle::FromQ31(static_cast<s32>(static_cast<u32>(raw) << 20U));
 	out.valid = true;

@@ -17,6 +17,7 @@ class CurrentSense final : public app::ports::ICurrentSense {
 	RET_STATE_t Init() override;
 	RET_STATE_t Calibrate() override;
 	RET_STATE_t Sample(app::domain::PhaseCurrents& out) override;
+	void GetInfo(app::domain::CurrentSenseInfo& out) const override;
 
 	bool IsCalibrated() const {
 		return calibrated_;

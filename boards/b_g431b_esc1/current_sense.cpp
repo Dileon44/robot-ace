@@ -162,6 +162,17 @@ RET_STATE_t CurrentSense::Sample(app::domain::PhaseCurrents& out) {
 	return RET_STATE_SUCCESS;
 }
 
+void CurrentSense::GetInfo(app::domain::CurrentSenseInfo& out) const {
+	out				= {};
+	out.initialized = initialized_;
+	out.calibrated	= calibrated_;
+	for (u32 phase = 0U; phase < 3U; phase++) {
+		out.rawCount[phase]		= raw_[phase];
+		out.offsetCounts[phase] = calibration_.offsetCounts[phase];
+		out.stdDevCounts[phase] = calibration_.stdDevCounts[phase];
+	}
+}
+
 u16 CurrentSense::GetRawCount(u32 phase) const {
 	if (phase >= 3U) {
 		return 0U;

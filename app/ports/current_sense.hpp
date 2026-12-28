@@ -13,9 +13,10 @@ namespace app::ports {
  */
 class ICurrentSense {
   public:
-	virtual RET_STATE_t Init()									= 0;
-	virtual RET_STATE_t Calibrate()								= 0;
-	virtual RET_STATE_t Sample(app::domain::PhaseCurrents& out) = 0;
+	virtual RET_STATE_t Init()									   = 0;
+	virtual RET_STATE_t Calibrate()								   = 0;
+	virtual RET_STATE_t Sample(app::domain::PhaseCurrents& out)	   = 0;
+	virtual void GetInfo(app::domain::CurrentSenseInfo& out) const = 0;
 
   protected:
 	~ICurrentSense() = default;

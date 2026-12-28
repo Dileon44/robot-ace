@@ -5,8 +5,11 @@
 
 namespace boards::b_g431b_esc1::variant {
 
-// Regular ADC scan frequency for VBUS and temperature.
+// Regular ADC scan frequency for VBUS, temperature and potentiometer.
 inline constexpr u32 SlowAdcFrequencyHz = 1000U;
+
+// Potentiometer wiper is ratiometric to 3.3 V; 12-bit ADC code 4095 is 1.0.
+inline constexpr float PotFullScaleCount = 4095.0f;
 
 // VBUS_SENS: R68 169k from VBUS to ADC, R76 18k from ADC to GND.
 inline constexpr float VbusDividerRTop_Ohm	  = 169000.0f;

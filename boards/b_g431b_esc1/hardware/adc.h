@@ -11,7 +11,7 @@ bool ADC_CurrSens_Init(BoardCurrentSense_Clbk_t pConvDoneClbk);
 bool ADC_CurrSens_DeInit(void);
 
 bool ADC_Slow_Init(u32 frequency_hz);
-bool ADC_Slow_GetRaw(u16* pVbusRaw, u16* pTemperatureRaw);
+bool ADC_Slow_GetRaw(u16* pVbusRaw, u16* pTemperatureRaw, u16* pPotRaw);
 
 #ifdef __cplusplus
 }

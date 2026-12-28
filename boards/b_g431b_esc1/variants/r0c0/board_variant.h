@@ -15,6 +15,11 @@
 #define LED_PORT GPIOC
 #define LED_PIN	 LL_GPIO_PIN_6
 
+// Onboard potentiometer: PB12 (UM2516), ADC1 regular channel 11.
+#define POT_PORT		GPIOB
+#define POT_PIN			LL_GPIO_PIN_12
+#define POT_ADC_CHANNEL LL_ADC_CHANNEL_11
+
 #define ENCODER_I2C_PORT GPIOB
 #define ENCODER_SDA_PIN	 LL_GPIO_PIN_7
 #define ENCODER_SCL_PIN	 LL_GPIO_PIN_8

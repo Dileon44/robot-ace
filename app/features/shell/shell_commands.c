@@ -5,6 +5,7 @@ extern const WshShellCmd_t Shell_DebugLogCmd;
 #if BENCH_TEST_ENABLE
 extern const WshShellCmd_t Shell_PwmCmd;
 extern const WshShellCmd_t Shell_BenchCmd;
+extern const WshShellCmd_t Shell_SensorCmd;
 #endif /* BENCH_TEST_ENABLE */
 
 static const WshShellCmd_t* Shell_CmdTable[] = {
@@ -13,6 +14,7 @@ static const WshShellCmd_t* Shell_CmdTable[] = {
 #if BENCH_TEST_ENABLE
 	&Shell_PwmCmd,
 	&Shell_BenchCmd,
+	&Shell_SensorCmd,
 #endif /* BENCH_TEST_ENABLE */
 };
 

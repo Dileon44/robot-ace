@@ -4,6 +4,10 @@
 #include "board_hardware.h"
 #include "main.h"
 
+#ifdef __cplusplus
+extern "C" {
+#endif /* __cplusplus */
+
 void GPIO_Debug_Init(void);
 
 void GPIO_Led_Init(void);
@@ -28,5 +32,10 @@ void GPIO_Mosfet_WH_Set(bool on);
 void GPIO_Mosfet_WL_Set(bool on);
 
 void GPIO_CurrSens_Init(void);
+void GPIO_Pot_Init(void);
+
+#ifdef __cplusplus
+}
+#endif /* __cplusplus */
 
 #endif /* __GPIO_H */

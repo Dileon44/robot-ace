@@ -243,3 +243,13 @@ void GPIO_CurrSens_Init(void) {
 	GPIO_InitStruct.Pin = CURR_SENS_W_PINS;
 	LL_GPIO_Init(CURR_SENS_W_PORT, &GPIO_InitStruct);
 }
+
+void GPIO_Pot_Init(void) {
+	LL_GPIO_InitTypeDef GPIO_InitStruct;
+	LL_GPIO_StructInit(&GPIO_InitStruct);
+
+	GPIO_InitStruct.Pin	 = POT_PIN;
+	GPIO_InitStruct.Mode = LL_GPIO_MODE_ANALOG;
+	GPIO_InitStruct.Pull = LL_GPIO_PULL_NO;
+	LL_GPIO_Init(POT_PORT, &GPIO_InitStruct);
+}

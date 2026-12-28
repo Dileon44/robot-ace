@@ -1,0 +1,138 @@
+#include "control/control_task.hpp"
+#include "control/control_task.h"
+#include "critical_section.hpp"
+#include "main.h"
+
+namespace app::control {
+
+namespace {
+
+constexpr u32 AngleSampleDivider = 10U;
+
+constinit ControlPorts Ports{};
+constinit TelemetrySnapshot Telemetry{};
+constinit TaskHandle_t ControlHandle			 = nullptr;
+constinit volatile bool CalibrationPending		 = false;
+constinit volatile bool CalibrationBusy			 = false;
+constinit volatile u32 CalibrationRequestId		 = 0U;
+constinit volatile u32 CalibrationCompletedId	 = 0U;
+constinit volatile RET_STATE_t CalibrationStatus = RET_STATE_UNDEF;
+
+void vTask_Control(void* pvParameters) {
+	DISCARD_UNUSED(pvParameters);
+
+	TickType_t xLastWakeTime = xTaskGetTickCount();
+	u32 cycle				 = 0U;
+	app::domain::AngleSample lastAngle{};
+	RET_STATE_t lastAngleStatus = RET_STATE_UNDEF;
+
+	for (;;) {
+		vTaskDelayUntil(&xLastWakeTime, pdMS_TO_TICKS(1));
+
+		bool processCalibration = false;
+		u32 calibrationId		= 0U;
+		{
+			sys::CriticalSection cs;
+			if (CalibrationPending) {
+				CalibrationPending = false;
+				processCalibration = true;
+				calibrationId	   = CalibrationRequestId;
+			}
+		}
+
+		RET_STATE_t calibrationResult = RET_STATE_ERROR;
+		if (processCalibration) {
+			if (Ports.currentSense) {
+				calibrationResult = Ports.currentSense->Calibrate();
+			}
+			// Calibration blocks for several milliseconds; do not try to catch up.
+			xLastWakeTime = xTaskGetTickCount();
+		}
+
+		TelemetrySnapshot next{};
+		next.cycles = ++cycle;
+
+		if (Ports.analogInputs) {
+			next.analogStatus = Ports.analogInputs->Read(next.analog);
+		}
+		if (Ports.throttle) {
+			next.throttleStatus = Ports.throttle->Read(next.throttle);
+		}
+		if (Ports.currentSense) {
+			Ports.currentSense->GetInfo(next.currentSense);
+			if (next.currentSense.calibrated) {
+				next.currentSampleStatus = Ports.currentSense->Sample(next.currents);
+				next.currentSampleValid	 = (next.currentSampleStatus == RET_STATE_SUCCESS);
+			} else {
+				next.currentSampleStatus = RET_STATE_ERR_EMPTY;
+			}
+		}
+
+		if ((cycle % AngleSampleDivider) == 0U && Ports.angleSensor) {
+			lastAngleStatus = Ports.angleSensor->Read(lastAngle);
+		}
+		next.angle		 = lastAngle;
+		next.angleStatus = lastAngleStatus;
+
+		{
+			sys::CriticalSection cs;
+			Telemetry = next;
+			if (processCalibration) {
+				CalibrationStatus	   = calibrationResult;
+				CalibrationCompletedId = calibrationId;
+				CalibrationBusy		   = false;
+			}
+		}
+	}
+}
+
+}  // namespace
+
+void AttachPorts(const ControlPorts& ports) {
+	Ports = ports;
+}
+
+TelemetrySnapshot GetTelemetry() {
+	sys::CriticalSection cs;
+	return Telemetry;
+}
+
+u32 RequestCurrentCalibration() {
+	sys::CriticalSection cs;
+	if (!Ports.currentSense || CalibrationBusy) {
+		return 0U;
+	}
+
+	CalibrationBusy		 = true;
+	CalibrationPending	 = true;
+	CalibrationRequestId = static_cast<u32>(CalibrationRequestId + 1U);
+	return CalibrationRequestId;
+}
+
+bool TryGetCalibrationResult(u32 requestId, RET_STATE_t& status) {
+	sys::CriticalSection cs;
+	if ((requestId == 0U) || (CalibrationCompletedId != requestId)) {
+		return false;
+	}
+
+	status = CalibrationStatus;
+	return true;
+}
+
+void InitComponents(bool resources, bool tasks) {
+	DISCARD_UNUSED(resources);
+
+	if (tasks && !ControlHandle) {
+		const BaseType_t rs = xTaskCreate(vTask_Control, "control-loop", CONTROL_TASK_STACK, NULL,
+										  CONTROL_TASK_PRIORITY, &ControlHandle);
+		if (rs != pdPASS) {
+			PANIC();
+		}
+	}
+}
+
+}  // namespace app::control
+
+extern "C" void FreeRTOS_Control_InitComponents(bool resources, bool tasks) {
+	app::control::InitComponents(resources, tasks);
+}

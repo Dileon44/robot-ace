@@ -1,4 +1,5 @@
 #include "adc.h"
+#include "board_variant.h"
 #include "sys.h"
 
 #define ADC_1		ADC1
@@ -19,6 +20,7 @@
 
 #define ADC_1_VBUS_CH LL_ADC_CHANNEL_1
 #define ADC_1_TEMP_CH LL_ADC_CHANNEL_5
+#define ADC_1_POT_CH  POT_ADC_CHANNEL
 
 #define SLOW_ADC_DMA			DMA1
 #define SLOW_ADC_DMA_CHANNEL	LL_DMA_CHANNEL_3
@@ -26,7 +28,7 @@
 #define SLOW_ADC_TIMER_CLK_EN() LL_APB1_GRP1_EnableClock(LL_APB1_GRP1_PERIPH_TIM7)
 
 static BoardCurrentSense_Clbk_t ADC_CurrSens_ConvDoneClbk = NULL;
-static volatile u16 SlowAdcRaw[2]						  = {0, 0};
+static volatile u16 SlowAdcRaw[3]						  = {0, 0, 0};
 static bool AdcCommonInitialized						  = false;
 static bool SlowAdcInitialized							  = false;
 
@@ -104,13 +106,16 @@ static bool ADC_Calibrate(ADC_TypeDef* pAdc) {
 static void ADC_RegularSeqInit(void) {
 	LL_ADC_REG_SetTriggerSource(ADC_1, LL_ADC_REG_TRIG_EXT_TIM7_TRGO);
 	LL_ADC_REG_SetContinuousMode(ADC_1, LL_ADC_REG_CONV_SINGLE);
-	LL_ADC_REG_SetSequencerLength(ADC_1, LL_ADC_REG_SEQ_SCAN_ENABLE_2RANKS);
+	LL_ADC_REG_SetSequencerLength(ADC_1, LL_ADC_REG_SEQ_SCAN_ENABLE_3RANKS);
 	LL_ADC_REG_SetSequencerRanks(ADC_1, LL_ADC_REG_RANK_1, ADC_1_VBUS_CH);
 	LL_ADC_SetChannelSingleDiff(ADC_1, ADC_1_VBUS_CH, LL_ADC_SINGLE_ENDED);
 	LL_ADC_SetChannelSamplingTime(ADC_1, ADC_1_VBUS_CH, ADC_SLOW_SAMPLE_TIME);
 	LL_ADC_REG_SetSequencerRanks(ADC_1, LL_ADC_REG_RANK_2, ADC_1_TEMP_CH);
 	LL_ADC_SetChannelSingleDiff(ADC_1, ADC_1_TEMP_CH, LL_ADC_SINGLE_ENDED);
 	LL_ADC_SetChannelSamplingTime(ADC_1, ADC_1_TEMP_CH, ADC_SLOW_SAMPLE_TIME);
+	LL_ADC_REG_SetSequencerRanks(ADC_1, LL_ADC_REG_RANK_3, ADC_1_POT_CH);
+	LL_ADC_SetChannelSingleDiff(ADC_1, ADC_1_POT_CH, LL_ADC_SINGLE_ENDED);
+	LL_ADC_SetChannelSamplingTime(ADC_1, ADC_1_POT_CH, ADC_SLOW_SAMPLE_TIME);
 	LL_ADC_REG_SetDMATransfer(ADC_1, LL_ADC_REG_DMA_TRANSFER_UNLIMITED);
 	LL_ADC_REG_SetOverrun(ADC_1, LL_ADC_REG_OVR_DATA_OVERWRITTEN);
 }
@@ -184,7 +189,7 @@ static bool ADC_SlowDmaInit(void) {
 	dma.MemoryOrM2MDstIncMode  = LL_DMA_MEMORY_INCREMENT;
 	dma.PeriphOrM2MSrcDataSize = LL_DMA_PDATAALIGN_HALFWORD;
 	dma.MemoryOrM2MDstDataSize = LL_DMA_MDATAALIGN_HALFWORD;
-	dma.NbData				   = 2U;
+	dma.NbData				   = 3U;
 	dma.PeriphRequest		   = LL_DMAMUX_REQ_ADC1;
 	dma.Priority			   = LL_DMA_PRIORITY_LOW;
 	if (LL_DMA_Init(SLOW_ADC_DMA, SLOW_ADC_DMA_CHANNEL, &dma) != SUCCESS) {
@@ -294,12 +299,13 @@ bool ADC_Slow_Init(u32 frequency_hz) {
 	return true;
 }
 
-bool ADC_Slow_GetRaw(u16* pVbusRaw, u16* pTemperatureRaw) {
-	if (!SlowAdcInitialized || !pVbusRaw || !pTemperatureRaw) {
+bool ADC_Slow_GetRaw(u16* pVbusRaw, u16* pTemperatureRaw, u16* pPotRaw) {
+	if (!SlowAdcInitialized || !pVbusRaw || !pTemperatureRaw || !pPotRaw) {
 		return false;
 	}
 	*pVbusRaw		 = SlowAdcRaw[0];
 	*pTemperatureRaw = SlowAdcRaw[1];
+	*pPotRaw		 = SlowAdcRaw[2];
 	return true;
 }
 
