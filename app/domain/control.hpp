@@ -50,7 +50,7 @@ struct MotorProfile {
 	u32 maxElectricalFrequencyHz = 20U;
 	float maxModulation			 = 0.1f;
 	float maxPhaseCurrent_A		 = 1.0f;
-	float overcurrentTrip_A		 = 2.0f;
+	float overcurrentTrip_A		 = 10.0f;
 };
 
 inline constexpr MotorProfile DefaultMotorProfile{};
