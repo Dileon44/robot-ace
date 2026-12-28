@@ -64,6 +64,10 @@ void vTask_Control(void* pvParameters) {
 
 		const u32 nowMs = static_cast<u32>(xTaskGetTickCount());
 		Supervisor.Update(nowMs);
+		if ((static_cast<u32>(xTaskGetTickCount()) - nowMs) > 2U) {
+			// Startup calibration blocks for several milliseconds; do not catch up.
+			xLastWakeTime = xTaskGetTickCount();
+		}
 
 		TelemetrySnapshot next{};
 		next.cycles = ++cycle;
@@ -120,7 +124,8 @@ void vTask_Control(void* pvParameters) {
 void AttachPorts(const ControlPorts& ports) {
 	Ports = ports;
 	PotSource.Attach(ports.throttle);
-	Supervisor.Attach(&ShellSource, &PotSource, &CanSource, ports.powerStage);
+	Supervisor.Attach(&ShellSource, &PotSource, &CanSource, ports.powerStage, ports.currentSense,
+					  ports.analogInputs);
 }
 
 TelemetrySnapshot GetTelemetry() {

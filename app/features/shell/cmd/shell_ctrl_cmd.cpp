@@ -12,8 +12,14 @@ constexpr u32 ControlRequestWaitMs = 2U;
 
 const char* StateName(app::domain::ControlState state) {
 	switch (state) {
-		case app::domain::ControlState::IDLE:
-			return "idle";
+		case app::domain::ControlState::INIT:
+			return "init";
+		case app::domain::ControlState::SELF_TEST:
+			return "self_test";
+		case app::domain::ControlState::CALIBRATING:
+			return "calibrating";
+		case app::domain::ControlState::READY:
+			return "ready";
 		case app::domain::ControlState::ARMED:
 			return "armed";
 		case app::domain::ControlState::STOPPING:
@@ -46,6 +52,12 @@ const char* FaultName(app::domain::ControlFault fault) {
 			return "none";
 		case app::domain::ControlFault::SOURCE_LOST:
 			return "source_lost";
+		case app::domain::ControlFault::SENSOR_INVALID:
+			return "sensor_invalid";
+		case app::domain::ControlFault::SUPPLY_INVALID:
+			return "supply_invalid";
+		case app::domain::ControlFault::CALIBRATION_FAILED:
+			return "calibration_failed";
 		default:
 			return "unknown";
 	}
@@ -86,12 +98,21 @@ void PrintControlStatus(void) {
 	const app::domain::ControlStatus status = app::control::GetControlStatus();
 	WSH_SHELL_PRINT(
 		"ctrl: state=%s source=%s pending=%s fault=%s locked=%u valid=%u neutral=%u "
-		"neutral_held=%u arm_ready=%u target=%.4f applied=%.4f\r\n",
+		"neutral_held=%u cal=%u supply_ok=%u vbus=%.2f temp=%.1f arm_ready=%u "
+		"target=%.4f applied=%.4f\r\n",
 		StateName(status.state), SourceName(status.activeSource), SourceName(status.pendingSource),
 		FaultName(status.fault), static_cast<unsigned>(status.inputLocked),
 		static_cast<unsigned>(status.sourceValid), static_cast<unsigned>(status.neutral),
-		static_cast<unsigned>(status.neutralHeld), static_cast<unsigned>(status.armReady),
+		static_cast<unsigned>(status.neutralHeld), static_cast<unsigned>(status.calibrated),
+		static_cast<unsigned>(status.supplyValid), static_cast<double>(status.busVoltage_V),
+		static_cast<double>(status.temperature_C), static_cast<unsigned>(status.armReady),
 		static_cast<double>(status.target), static_cast<double>(status.appliedTarget));
+	WSH_SHELL_PRINT("ctrl-profile: poles=%u dir=%s fmax=%lu modmax=%.3f imax=%.2f\r\n",
+					static_cast<unsigned>(status.profile.polePairs),
+					status.profile.directionReversed ? "reversed" : "normal",
+					static_cast<unsigned long>(status.profile.maxElectricalFrequencyHz),
+					static_cast<double>(status.profile.maxModulation),
+					static_cast<double>(status.profile.maxPhaseCurrent_A));
 }
 
 void WaitControlUpdate(void) {

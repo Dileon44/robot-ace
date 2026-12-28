@@ -10,25 +10,37 @@ constexpr float TargetEpsilon = 0.0001f;
 }  // namespace
 
 void ControlSupervisor::Attach(IControlSource* pShell, IControlSource* pPot, IControlSource* pCan,
-							   app::ports::IPowerStage* pPowerStage) {
-	shellSource_ = pShell;
-	potSource_	 = pPot;
-	canSource_	 = pCan;
-	powerStage_	 = pPowerStage;
+							   app::ports::IPowerStage* pPowerStage,
+							   app::ports::ICurrentSense* pCurrentSense,
+							   app::ports::IAnalogInputs* pAnalogInputs) {
+	shellSource_  = pShell;
+	potSource_	  = pPot;
+	canSource_	  = pCan;
+	powerStage_	  = pPowerStage;
+	currentSense_ = pCurrentSense;
+	analogInputs_ = pAnalogInputs;
+	profile_	  = app::domain::DefaultMotorProfile;
 
-	state_			  = app::domain::ControlState::IDLE;
-	activeSource_	  = app::domain::ControlSourceId::NONE;
-	pendingSource_	  = app::domain::ControlSourceId::NONE;
-	fault_			  = app::domain::ControlFault::NONE;
-	pendingFault_	  = app::domain::ControlFault::NONE;
-	hasPendingSource_ = false;
-	inputLocked_	  = false;
-	neutralTracking_  = false;
-	neutralHeld_	  = false;
-	hasLastUpdateMs_  = false;
-	neutralSinceMs_	  = 0U;
-	lastUpdateMs_	  = 0U;
-	appliedTarget_	  = 0.0f;
+	state_				= app::domain::ControlState::INIT;
+	activeSource_		= app::domain::ControlSourceId::NONE;
+	pendingSource_		= app::domain::ControlSourceId::NONE;
+	fault_				= app::domain::ControlFault::NONE;
+	pendingFault_		= app::domain::ControlFault::NONE;
+	hasPendingSource_	= false;
+	inputLocked_		= false;
+	neutralTracking_	= false;
+	neutralHeld_		= false;
+	hasLastUpdateMs_	= false;
+	analogValid_		= false;
+	temperatureValid_	= false;
+	supplyValid_		= false;
+	currentInitialized_ = false;
+	calibrated_			= false;
+	neutralSinceMs_		= 0U;
+	lastUpdateMs_		= 0U;
+	busVoltage_V_		= 0.0f;
+	temperature_C_		= 0.0f;
+	appliedTarget_		= 0.0f;
 
 	sourceRequested_	 = false;
 	requestedSource_	 = app::domain::ControlSourceId::NONE;
@@ -133,6 +145,62 @@ void ControlSupervisor::BeginStopping(app::domain::ControlFault fault) {
 	}
 }
 
+void ControlSupervisor::EnterFault(app::domain::ControlFault fault) {
+	state_		   = app::domain::ControlState::FAULT;
+	fault_		   = fault;
+	pendingFault_  = app::domain::ControlFault::NONE;
+	appliedTarget_ = 0.0f;
+	StopPowerStage();
+}
+
+void ControlSupervisor::RefreshEnvironment() {
+	analogValid_		= false;
+	temperatureValid_	= false;
+	supplyValid_		= false;
+	currentInitialized_ = false;
+	calibrated_			= false;
+
+	if (currentSense_) {
+		app::domain::CurrentSenseInfo info{};
+		currentSense_->GetInfo(info);
+		currentInitialized_ = info.initialized;
+		calibrated_			= info.calibrated;
+	}
+
+	if (analogInputs_) {
+		app::domain::BoardAnalogSample sample{};
+		const RET_STATE_t rs = analogInputs_->Read(sample);
+		if ((rs == RET_STATE_SUCCESS) && sample.valid) {
+			analogValid_	  = true;
+			busVoltage_V_	  = sample.busVoltage_V;
+			temperature_C_	  = sample.temperature_C;
+			temperatureValid_ = (temperature_C_ >= app::domain::ControlMinTemperature_C) &&
+								(temperature_C_ <= app::domain::ControlMaxTemperature_C);
+			supplyValid_	  = temperatureValid_ &&
+								(busVoltage_V_ >= app::domain::ControlMinBusVoltage_V) &&
+								(busVoltage_V_ <= app::domain::ControlMaxBusVoltage_V);
+		}
+	}
+}
+
+bool ControlSupervisor::RunSelfTest() {
+	RefreshEnvironment();
+
+	if (!analogInputs_ || !analogValid_ || !temperatureValid_) {
+		EnterFault(app::domain::ControlFault::SENSOR_INVALID);
+		return false;
+	}
+	if (!currentSense_ || !currentInitialized_) {
+		EnterFault(app::domain::ControlFault::SENSOR_INVALID);
+		return false;
+	}
+	if (!supplyValid_) {
+		EnterFault(app::domain::ControlFault::SUPPLY_INVALID);
+		return false;
+	}
+	return true;
+}
+
 float ControlSupervisor::MoveTowards(float value, float target, float step) {
 	if (value < target) {
 		value += step;
@@ -193,12 +261,14 @@ void ControlSupervisor::Update(u32 nowMs) {
 		}
 	}
 
-	if (hasPendingSource_ && ((state_ == app::domain::ControlState::IDLE) ||
-							  (state_ == app::domain::ControlState::FAULT))) {
+	if (hasPendingSource_ && (state_ != app::domain::ControlState::ARMED) &&
+		(state_ != app::domain::ControlState::STOPPING)) {
 		SwitchToPendingSource();
 	} else if (hasPendingSource_ && (state_ == app::domain::ControlState::ARMED)) {
 		BeginStopping(app::domain::ControlFault::NONE);
 	}
+
+	RefreshEnvironment();
 
 	app::domain::ControlCommand command{};
 	if (activeSource_ != app::domain::ControlSourceId::NONE) {
@@ -234,15 +304,40 @@ void ControlSupervisor::Update(u32 nowMs) {
 	const float step =
 		static_cast<float>(dtMs) / static_cast<float>(app::domain::ControlRampTimeMs);
 
+	if (state_ == app::domain::ControlState::INIT) {
+		state_ = app::domain::ControlState::SELF_TEST;
+	}
+
 	switch (state_) {
-		case app::domain::ControlState::IDLE:
+		case app::domain::ControlState::SELF_TEST:
+			if (RunSelfTest()) {
+				state_ = app::domain::ControlState::CALIBRATING;
+			}
+			break;
+
+		case app::domain::ControlState::CALIBRATING:
+			StopPowerStage();
+			if (currentSense_) {
+				const RET_STATE_t rs = currentSense_->Calibrate();
+				RefreshEnvironment();
+				if ((rs == RET_STATE_SUCCESS) && calibrated_) {
+					state_ = app::domain::ControlState::READY;
+				} else {
+					EnterFault(app::domain::ControlFault::CALIBRATION_FAILED);
+				}
+			} else {
+				EnterFault(app::domain::ControlFault::CALIBRATION_FAILED);
+			}
+			break;
+
+		case app::domain::ControlState::READY:
 			appliedTarget_ = 0.0f;
 			if (stopRequested) {
 				StopPowerStage();
 			}
 			if (armRequested && !stopRequested && !inputLocked_ &&
 				(activeSource_ != app::domain::ControlSourceId::NONE) && command.valid &&
-				command.neutral && neutralHeld_) {
+				command.neutral && neutralHeld_ && analogValid_ && supplyValid_ && calibrated_) {
 				state_		   = app::domain::ControlState::ARMED;
 				appliedTarget_ = 0.0f;
 			}
@@ -253,6 +348,10 @@ void ControlSupervisor::Update(u32 nowMs) {
 				BeginStopping(app::domain::ControlFault::NONE);
 			} else if (!command.valid) {
 				BeginStopping(app::domain::ControlFault::SOURCE_LOST);
+			} else if (!analogValid_ || !calibrated_) {
+				BeginStopping(app::domain::ControlFault::SENSOR_INVALID);
+			} else if (!supplyValid_) {
+				BeginStopping(app::domain::ControlFault::SUPPLY_INVALID);
 			} else {
 				appliedTarget_ = MoveTowards(appliedTarget_, command.target, step);
 			}
@@ -271,23 +370,22 @@ void ControlSupervisor::Update(u32 nowMs) {
 					pendingFault_ = app::domain::ControlFault::NONE;
 					state_		  = app::domain::ControlState::FAULT;
 				} else {
-					state_ = app::domain::ControlState::IDLE;
+					state_ = app::domain::ControlState::READY;
 				}
 			}
 			break;
 
 		case app::domain::ControlState::FAULT:
 			appliedTarget_ = 0.0f;
-			if (resetRequested && !inputLocked_ &&
-				(activeSource_ != app::domain::ControlSourceId::NONE) && command.valid &&
-				command.neutral) {
-				fault_ = app::domain::ControlFault::NONE;
-				state_ = app::domain::ControlState::IDLE;
+			if (resetRequested && !inputLocked_) {
+				fault_		  = app::domain::ControlFault::NONE;
+				pendingFault_ = app::domain::ControlFault::NONE;
+				state_		  = app::domain::ControlState::INIT;
 			}
 			break;
 
 		default:
-			state_		   = app::domain::ControlState::IDLE;
+			state_		   = app::domain::ControlState::INIT;
 			appliedTarget_ = 0.0f;
 			break;
 	}
@@ -302,11 +400,16 @@ void ControlSupervisor::Update(u32 nowMs) {
 	next.neutral		  = command.valid && command.neutral;
 	next.neutralHeld	  = neutralHeld_;
 	next.hasPendingSource = hasPendingSource_;
+	next.calibrated		  = calibrated_;
+	next.supplyValid	  = supplyValid_;
+	next.busVoltage_V	  = busVoltage_V_;
+	next.temperature_C	  = temperature_C_;
 	next.target			  = command.valid ? command.target : 0.0f;
 	next.appliedTarget	  = appliedTarget_;
-	next.armReady = (state_ == app::domain::ControlState::IDLE) && !inputLocked_ &&
+	next.profile		  = profile_;
+	next.armReady = (state_ == app::domain::ControlState::READY) && !inputLocked_ &&
 					(activeSource_ != app::domain::ControlSourceId::NONE) && command.valid &&
-					command.neutral && neutralHeld_;
+					command.neutral && neutralHeld_ && analogValid_ && supplyValid_ && calibrated_;
 
 	{
 		sys::CriticalSection cs;
