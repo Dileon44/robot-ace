@@ -11,7 +11,20 @@ namespace {
 constexpr u32 CalibrationWaitMs = 1000U;
 
 void PrintUsageSensor(void) {
-	WSH_SHELL_PRINT("usage: sensor status | cal\r\n");
+	WSH_SHELL_PRINT("usage: sensor status | cal | start [Hz] | stop\r\n");
+}
+
+bool ParseU32(const char* pText, u32* pValue) {
+	if (!pText || !pValue || pText[0] < '0' || pText[0] > '9') {
+		return false;
+	}
+	char* pEnd				  = nullptr;
+	const unsigned long value = strtoul(pText, &pEnd, 10);
+	if ((pEnd == pText) || (*pEnd != '\0')) {
+		return false;
+	}
+	*pValue = static_cast<u32>(value);
+	return true;
 }
 
 void PrintSensorStatus(void) {
@@ -81,6 +94,32 @@ WSH_SHELL_RET_STATE_t CmdSensor(const WshShell_Size_t argc, const WshShell_Char_
 			return WSH_SHELL_RET_STATE_ERR_PARAM;
 		}
 		PrintSensorStatus();
+		return WSH_SHELL_RET_STATE_SUCCESS;
+	}
+
+	if (strcmp(pSub, "start") == 0) {
+		u32 rateHz = 0U;
+		if ((argc == 3U) && !ParseU32(pArgv[2], &rateHz)) {
+			PrintUsageSensor();
+			return WSH_SHELL_RET_STATE_ERR_PARAM;
+		}
+		if ((argc != 2U) && (argc != 3U)) {
+			PrintUsageSensor();
+			return WSH_SHELL_RET_STATE_ERR_PARAM;
+		}
+		const RET_STATE_t rs = app::control::StartAngleStream(rateHz);
+		WSH_SHELL_PRINT("sensor start: rc=%s rate=%lu\r\n", RetState_GetStr(rs),
+						static_cast<unsigned long>(rateHz));
+		return (rs == RET_STATE_SUCCESS) ? WSH_SHELL_RET_STATE_SUCCESS : WSH_SHELL_RET_STATE_ERROR;
+	}
+
+	if (strcmp(pSub, "stop") == 0) {
+		if (argc != 2U) {
+			PrintUsageSensor();
+			return WSH_SHELL_RET_STATE_ERR_PARAM;
+		}
+		app::control::StopAngleStream();
+		WSH_SHELL_PRINT("sensor stop: ok=1\r\n");
 		return WSH_SHELL_RET_STATE_SUCCESS;
 	}
 

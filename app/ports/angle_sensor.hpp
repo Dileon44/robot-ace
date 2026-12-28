@@ -8,16 +8,15 @@ namespace app::ports {
 /*
  * Angle-sensor service contract. Acquisition is asynchronous: the board owns
  * the timer/transport producer and the application consumes timestamped frames
- * from the shared stream buffer. Read() is kept as an explicit slow diagnostic
- * path until the hardware streaming path is enabled.
+ * from the shared stream buffer. This service is used for lifecycle and
+ * statistics, not for per-cycle angle reads.
  */
 class IAngleSensor {
   public:
 	virtual RET_STATE_t Init()										= 0;
-	virtual RET_STATE_t Read(app::domain::AngleFrame& out)			= 0;
-	virtual void GetStats(app::domain::AngleStreamStats& out) const = 0;
 	virtual RET_STATE_t Start(u32 sample_rate_hz)					= 0;
 	virtual void Stop()												= 0;
+	virtual void GetStats(app::domain::AngleStreamStats& out) const = 0;
 
   protected:
 	~IAngleSensor() = default;

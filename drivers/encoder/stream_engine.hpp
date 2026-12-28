@@ -123,6 +123,12 @@ template <typename Codec> class StreamEngine {
 		return busy_;
 	}
 
+	void Reset() {
+		initialized_ = false;
+		busy_		 = false;
+		missedTicks_ = 0U;
+	}
+
   private:
 	static constexpr u32 MaxMissedTicks = 2U;
 

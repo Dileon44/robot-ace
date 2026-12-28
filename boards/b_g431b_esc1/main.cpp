@@ -83,6 +83,7 @@ int main(void) {
 		.analogInputs = &boards::b_g431b_esc1::AnalogInputsDev,
 		.throttle	  = &boards::b_g431b_esc1::ThrottleInputDev,
 		.angleSensor  = &boards::b_g431b_esc1::AngleSensorDev,
+		.angleStream  = &boards::b_g431b_esc1::AngleSensorDev.Stream(),
 	};
 	app::control::AttachPorts(controlPorts);
 

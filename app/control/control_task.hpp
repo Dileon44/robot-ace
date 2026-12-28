@@ -12,11 +12,12 @@
 namespace app::control {
 
 struct ControlPorts {
-	app::ports::IPowerStage* powerStage		= nullptr;
-	app::ports::ICurrentSense* currentSense = nullptr;
-	app::ports::IAnalogInputs* analogInputs = nullptr;
-	app::ports::IThrottleInput* throttle	= nullptr;
-	app::ports::IAngleSensor* angleSensor	= nullptr;
+	app::ports::IPowerStage* powerStage				  = nullptr;
+	app::ports::ICurrentSense* currentSense			  = nullptr;
+	app::ports::IAnalogInputs* analogInputs			  = nullptr;
+	app::ports::IThrottleInput* throttle			  = nullptr;
+	app::ports::IAngleSensor* angleSensor			  = nullptr;
+	const app::domain::AngleStreamBuffer* angleStream = nullptr;
 };
 
 struct TelemetrySnapshot {
@@ -39,6 +40,9 @@ struct TelemetrySnapshot {
 void AttachPorts(const ControlPorts& ports);
 
 TelemetrySnapshot GetTelemetry();
+
+RET_STATE_t StartAngleStream(u32 sample_rate_hz);
+void StopAngleStream();
 
 // Returns a non-zero request id, or 0 when calibration is already running
 // or the current-sense port is unavailable.

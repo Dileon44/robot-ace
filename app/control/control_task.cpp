@@ -7,8 +7,6 @@ namespace app::control {
 
 namespace {
 
-constexpr u32 AngleSampleDivider = 10U;
-
 constinit ControlPorts Ports{};
 constinit TelemetrySnapshot Telemetry{};
 constinit TaskHandle_t ControlHandle			 = nullptr;
@@ -25,6 +23,13 @@ void vTask_Control(void* pvParameters) {
 	u32 cycle				 = 0U;
 	app::domain::AngleFrame lastAngle{};
 	RET_STATE_t lastAngleStatus = RET_STATE_UNDEF;
+
+	if (Ports.angleSensor) {
+		const RET_STATE_t rs = Ports.angleSensor->Start(0U);
+		if (rs != RET_STATE_SUCCESS) {
+			lastAngleStatus = rs;
+		}
+	}
 
 	for (;;) {
 		vTaskDelayUntil(&xLastWakeTime, pdMS_TO_TICKS(1));
@@ -68,8 +73,17 @@ void vTask_Control(void* pvParameters) {
 			}
 		}
 
-		if ((cycle % AngleSampleDivider) == 0U && Ports.angleSensor) {
-			lastAngleStatus = Ports.angleSensor->Read(lastAngle);
+		if (Ports.angleStream) {
+			app::domain::AngleFrame frame{};
+			const bool valid = Ports.angleStream->GetLatest(frame);
+			lastAngle		 = frame;
+			if (valid) {
+				lastAngleStatus = RET_STATE_SUCCESS;
+			} else if (frame.sequence != 0U) {
+				lastAngleStatus = RET_STATE_ERROR;
+			} else {
+				lastAngleStatus = RET_STATE_ERR_EMPTY;
+			}
 		}
 		if (Ports.angleSensor) {
 			Ports.angleSensor->GetStats(next.angleStats);
@@ -98,6 +112,19 @@ void AttachPorts(const ControlPorts& ports) {
 TelemetrySnapshot GetTelemetry() {
 	sys::CriticalSection cs;
 	return Telemetry;
+}
+
+RET_STATE_t StartAngleStream(u32 sample_rate_hz) {
+	if (!Ports.angleSensor) {
+		return RET_STATE_ERROR;
+	}
+	return Ports.angleSensor->Start(sample_rate_hz);
+}
+
+void StopAngleStream() {
+	if (Ports.angleSensor) {
+		Ports.angleSensor->Stop();
+	}
 }
 
 u32 RequestCurrentCalibration() {
