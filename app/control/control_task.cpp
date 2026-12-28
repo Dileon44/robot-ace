@@ -1,5 +1,9 @@
 #include "control/control_task.hpp"
+#include "control/control_supervisor.hpp"
 #include "control/control_task.h"
+#include "control/sources/can_source.hpp"
+#include "control/sources/pot_source.hpp"
+#include "control/sources/shell_source.hpp"
 #include "critical_section.hpp"
 #include "main.h"
 
@@ -9,6 +13,10 @@ namespace {
 
 constinit ControlPorts Ports{};
 constinit TelemetrySnapshot Telemetry{};
+constinit ShellControlSource ShellSource{};
+constinit PotControlSource PotSource{};
+constinit CanControlSource CanSource{};
+constinit ControlSupervisor Supervisor{};
 constinit TaskHandle_t ControlHandle			 = nullptr;
 constinit volatile bool CalibrationPending		 = false;
 constinit volatile bool CalibrationBusy			 = false;
@@ -54,6 +62,9 @@ void vTask_Control(void* pvParameters) {
 			xLastWakeTime = xTaskGetTickCount();
 		}
 
+		const u32 nowMs = static_cast<u32>(xTaskGetTickCount());
+		Supervisor.Update(nowMs);
+
 		TelemetrySnapshot next{};
 		next.cycles = ++cycle;
 
@@ -90,6 +101,7 @@ void vTask_Control(void* pvParameters) {
 		}
 		next.angle		 = lastAngle;
 		next.angleStatus = lastAngleStatus;
+		next.control	 = Supervisor.GetStatus();
 
 		{
 			sys::CriticalSection cs;
@@ -107,6 +119,8 @@ void vTask_Control(void* pvParameters) {
 
 void AttachPorts(const ControlPorts& ports) {
 	Ports = ports;
+	PotSource.Attach(ports.throttle);
+	Supervisor.Attach(&ShellSource, &PotSource, &CanSource, ports.powerStage);
 }
 
 TelemetrySnapshot GetTelemetry() {
@@ -125,6 +139,38 @@ void StopAngleStream() {
 	if (Ports.angleSensor) {
 		Ports.angleSensor->Stop();
 	}
+}
+
+RET_STATE_t RequestControlSource(app::domain::ControlSourceId source) {
+	return Supervisor.RequestSource(source);
+}
+
+RET_STATE_t RequestControlArm() {
+	return Supervisor.RequestArm();
+}
+
+RET_STATE_t RequestControlStop() {
+	return Supervisor.RequestStop();
+}
+
+RET_STATE_t RequestControlFaultReset() {
+	return Supervisor.RequestResetFault();
+}
+
+void SetControlInputLock(bool locked) {
+	Supervisor.SetInputLock(locked);
+}
+
+void SetShellControlTarget(float target) {
+	ShellSource.SetTarget(target);
+}
+
+void KickShellControlSource() {
+	ShellSource.Kick();
+}
+
+app::domain::ControlStatus GetControlStatus() {
+	return Supervisor.GetStatus();
 }
 
 u32 RequestCurrentCalibration() {

@@ -2,6 +2,7 @@
 #define __APP_CONTROL_TASK_HPP
 
 #include "def_types.h"
+#include "domain/control.hpp"
 #include "domain/motor_io.hpp"
 #include "ports/analog_inputs.hpp"
 #include "ports/angle_sensor.hpp"
@@ -27,6 +28,7 @@ struct TelemetrySnapshot {
 	app::domain::CurrentSenseInfo currentSense{};
 	app::domain::AngleFrame angle{};
 	app::domain::AngleStreamStats angleStats{};
+	app::domain::ControlStatus control{};
 
 	RET_STATE_t analogStatus		= RET_STATE_UNDEF;
 	RET_STATE_t throttleStatus		= RET_STATE_UNDEF;
@@ -43,6 +45,15 @@ TelemetrySnapshot GetTelemetry();
 
 RET_STATE_t StartAngleStream(u32 sample_rate_hz);
 void StopAngleStream();
+
+RET_STATE_t RequestControlSource(app::domain::ControlSourceId source);
+RET_STATE_t RequestControlArm();
+RET_STATE_t RequestControlStop();
+RET_STATE_t RequestControlFaultReset();
+void SetControlInputLock(bool locked);
+void SetShellControlTarget(float target);
+void KickShellControlSource();
+app::domain::ControlStatus GetControlStatus();
 
 // Returns a non-zero request id, or 0 when calibration is already running
 // or the current-sense port is unavailable.
